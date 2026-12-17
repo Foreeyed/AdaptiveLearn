@@ -2,11 +2,12 @@ import { useEffect, useState } from 'react'
 import axios from 'axios'
 
 import { apiClient } from '../../shared/api/client'
-import type { ApiErrorBody, HealthResponse } from '../../shared/types/api'
+import type { ApiErrorBody } from '../../shared/types/api'
+import { checkStatus, type CheckedStatus } from './checkStatus'
 
 export type SystemStatus =
   | { state: 'loading' }
-  | { state: 'online'; data: HealthResponse }
+  | CheckedStatus
   | { state: 'offline'; message: string }
 
 function describeError(error: unknown): string {
@@ -27,10 +28,9 @@ export function useSystemStatus(): SystemStatus {
   useEffect(() => {
     const controller = new AbortController()
 
-    apiClient
-      .get<HealthResponse>('/health', { signal: controller.signal })
-      .then((response) => {
-        setStatus({ state: 'online', data: response.data })
+    checkStatus(apiClient, controller.signal)
+      .then((result) => {
+        if (!controller.signal.aborted) setStatus(result)
       })
       .catch((error: unknown) => {
         if (controller.signal.aborted) {

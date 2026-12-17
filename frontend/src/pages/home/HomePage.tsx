@@ -25,6 +25,7 @@ const stack = [
 
 function StatusPanel() {
   const status = useSystemStatus()
+  const checked = status.state === 'online' || status.state === 'unavailable'
 
   return (
     <section className="status-card" aria-live="polite">
@@ -32,6 +33,7 @@ function StatusPanel() {
         <h2>Состояние системы</h2>
         {status.state === 'loading' && <span className="pill pill--pending">Проверка</span>}
         {status.state === 'online' && <span className="pill pill--ok">Онлайн</span>}
+        {status.state === 'unavailable' && <span className="pill pill--pending">Не готово</span>}
         {status.state === 'offline' && <span className="pill pill--error">Недоступно</span>}
       </div>
 
@@ -39,10 +41,10 @@ function StatusPanel() {
         <p className="status-card__text">Проверяем соединение с API…</p>
       )}
 
-      {status.state === 'online' && (
+      {checked && (
         <>
           <p className="status-card__text">
-            Backend отвечает. Инфраструктура этапа Bootstrap готова к работе.
+            API отвечает. {status.state === 'online' ? 'База данных доступна.' : 'База данных недоступна.'}
           </p>
           <dl className="status-list">
             <div>
@@ -60,7 +62,7 @@ function StatusPanel() {
             <div>
               <dt>Endpoint</dt>
               <dd>
-                <code>GET /api/v1/health</code>
+                <code>GET /api/v1/ready</code>
               </dd>
             </div>
           </dl>
@@ -76,9 +78,11 @@ function StatusPanel() {
         </>
       )}
 
-      <a className="status-card__link" href="/api/v1/docs">
-        Открыть OpenAPI документацию →
-      </a>
+      {checked && status.showDocs && (
+        <a className="status-card__link" href="/api/v1/docs">
+          Открыть Swagger UI →
+        </a>
+      )}
     </section>
   )
 }
@@ -91,7 +95,7 @@ export function HomePage() {
           <span className="brand__mark">AL</span>
           <span className="brand__name">AdaptiveLearn</span>
         </a>
-        <span className="stage-badge">Этап 1 · Bootstrap</span>
+        <span className="stage-badge">Bootstrap 1.2</span>
       </header>
 
       <main className="hero">

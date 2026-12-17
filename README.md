@@ -2,7 +2,7 @@
 
 Система адаптивного обучения: анализ знаний студента, выявление пробелов и
 индивидуальная образовательная траектория. Проект разрабатывается этапами;
-текущее состояние — **Этап 1 (Bootstrap)**.
+текущее состояние — **Bootstrap 1.2**.
 
 ## Стек
 
@@ -57,7 +57,7 @@
 Требования: Docker Desktop / Docker Engine с Compose v2.
 
 ```bash
-cp .env.example .env
+cp -n .env.example .env
 # замените POSTGRES_PASSWORD в .env на локальное значение
 docker compose up --build -d
 ```
@@ -81,6 +81,12 @@ curl http://localhost:8080/api/v1/ready
 docker compose ps
 ```
 
+При открытии главная страница проверяет и API (`/health`), и соединение
+с PostgreSQL (`/ready`). Статус «Онлайн» требует обеих успешных проверок.
+При ответе 503 от `/ready` отображается «Не готово». Для новой проверки
+обновите страницу. Ссылка на Swagger UI видна в development и test после
+получения статуса. В production документация отключена.
+
 Readiness возвращает `503` с единым форматом ошибки, если PostgreSQL
 недоступна. Логи backend и Uvicorn выводятся в JSON; пароли, токены и
 `DATABASE_URL` редактируются.
@@ -99,6 +105,14 @@ docker compose down -v
 
 ## Локальная разработка
 
+Для запуска всего стека достаточно Compose. Вариант ниже запускает оба
+приложения на хосте. PostgreSQL из Compose доступен только внутри сети Docker.
+Для локального Uvicorn используйте отдельную PostgreSQL 16+ с созданной
+БД и пользователем. В корневом `.env` задайте POSTGRES_HOST, POSTGRES_PORT,
+POSTGRES_DB, POSTGRES_USER и POSTGRES_PASSWORD этой БД. Uvicorn, запущенный
+из backend, читает этот файл. Без доступной БД health работает, ready вернёт
+503. Для запуска одних модульных тестов PostgreSQL не нужна.
+
 Backend (Python 3.12+):
 
 ```bash
@@ -115,6 +129,7 @@ Frontend (Node.js 22.12+):
 cd frontend
 npm ci
 npm run dev        # http://localhost:5173, /api проксируется на :8000
+npm test           # проверка логики статуса через node:test
 npm run build      # typecheck + production build
 ```
 
@@ -144,7 +159,9 @@ pytest
 | `CORS_ORIGINS` | JSON-массив разрешённых origin (wildcard запрещён) |
 | `CORS_ALLOW_METHODS`, `CORS_ALLOW_HEADERS` | JSON-массивы методов и заголовков CORS (wildcard запрещён) |
 
-Swagger UI и OpenAPI отключены при `APP_ENV=production`.
+Для подключения к БД допустимо 1–30 с, по умолчанию 3 с. HTTP-проверка
+готовности ждёт до 35 с, внешний лимит Docker составляет 40 с. Compose
+наследует команду и таймаут из backend/Dockerfile.
 
 ## Границы текущего этапа
 
@@ -152,4 +169,4 @@ Swagger UI и OpenAPI отключены при `APP_ENV=production`.
 SQLAlchemy, структурированные JSON-логи, основа CSRF-защиты и стартовая
 страница. Авторизация, бизнес-логика, таблицы БД, Alembic-миграции, backup и
 остальные модули появятся на следующих этапах согласно проектной документации
-в `adaptive_learning_claude_docs/`.
+в `adaptive_learning_claude_docs/`. Результаты проверок и открытые вопросы см. в [HANDOFF.md](HANDOFF.md).

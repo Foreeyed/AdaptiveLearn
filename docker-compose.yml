@@ -39,9 +39,8 @@ services:
       postgres:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/ready', timeout=3)"]
+      # Inherit the readiness command and timeout from backend/Dockerfile.
       interval: 10s
-      timeout: 5s
       retries: 6
       start_period: 10s
     networks:

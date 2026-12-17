@@ -16,7 +16,7 @@ def _build_app() -> FastAPI:
     application = FastAPI()
     register_exception_handlers(application)
 
-    @application.get("/safe")
+    @application.get("/safe", dependencies=[Depends(verify_csrf)])
     def safe() -> dict[str, str]:
         return {"status": "ok"}
 

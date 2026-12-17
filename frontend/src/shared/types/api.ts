@@ -5,6 +5,11 @@ export interface HealthResponse {
   environment: string
 }
 
+export interface ReadinessResponse {
+  status: 'ready'
+  database: 'ok'
+}
+
 export interface ApiErrorBody {
   error: {
     code: string
