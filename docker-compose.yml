@@ -24,6 +24,7 @@ services:
       context: ./backend
     restart: unless-stopped
     environment:
+      AUTH_SECRET: ${AUTH_SECRET:-}
       APP_ENV: ${APP_ENV:-development}
       APP_DEBUG: ${APP_DEBUG:-false}
       POSTGRES_HOST: postgres
