@@ -33,7 +33,7 @@ DeepSeek должен сверить фактическую схему `DATABASE
 6. Добавить `revoked_by` и `revoked_at` в `course_enrollments`.
 7. Добавить `cancelled` в статусы попытки.
 8. Проверить CHECK constraints для процентов, порогов, счётчиков, взаимоисключающих ссылок и `uses_count <= max_uses`.
-9. Проверить partial unique indexes: одна незавершённая попытка и один активный план на enrollment.
+9. Проверить partial unique indexes: одна незавершённая попытка на контекст и один активный план на enrollment. Проверить исключительность diagnostic и final под блокировкой enrollment.
 10. Проверить индексы из аудита Claude, особенно refresh_sessions(user_id), attempt_questions(attempt_id, position), test_attempt_topic_results(topic_id), learning_plan_items(topic_id), plan_assignments(plan_item_id, status), task_submissions(task_id, enrollment_id), deadline_at для незавершённых попыток.
 11. Исторические сущности не удалять каскадно. Для сущностей, на которые ссылается история, предпочитать RESTRICT; конкретные FK сверить с существующей моделью.
 12. Уточнить, нужен ли `total_questions` в `test_attempts`, чтобы корректно считать пропуски.

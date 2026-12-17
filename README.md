@@ -4,6 +4,11 @@
 индивидуальная образовательная траектория. Проект разрабатывается этапами;
 текущее состояние — **Bootstrap 1.2**.
 
+В этапе 1.3 подготовлены [проект БД](adaptive_learning_claude_docs/DATABASE_DESIGN.md),
+[словарь данных](adaptive_learning_claude_docs/erd/DICTIONARY.md) и
+[ER-диаграмма](adaptive_learning_claude_docs/erd/overview.svg).
+Схема ожидает согласования. Модели и миграции пока отсутствуют.
+
 ## Стек
 
 | Слой | Технологии |
