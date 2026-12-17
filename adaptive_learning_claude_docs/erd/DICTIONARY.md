@@ -531,7 +531,7 @@
 | `deadline_at` | `timestamptz` | NULL | — |
 | `submitted_at` | `timestamptz` | NULL | — |
 | `finished_at` | `timestamptz` | NULL | — |
-| `cancel_reason` | `text` | NULL | — |
+| `cancel_reason` | `text` | NULL | `student_cancelled`, `course_suspended`, `course_archived`, `access_revoked`, `account_blocked`, `student_left` |
 | `total_questions` | `integer` | — | — |
 | `correct_count` | `integer` | NULL | — |
 | `incorrect_count` | `integer` | NULL | — |
