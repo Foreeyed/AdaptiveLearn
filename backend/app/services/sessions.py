@@ -8,7 +8,7 @@ from uuid import UUID, uuid4
 
 import jwt
 from fastapi import HTTPException
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
@@ -143,3 +143,29 @@ def rotate(db: Session, token: str, agent: str | None):
     old.rotated_at = old.revoked_at = now
     db.flush()
     return user, issue(db, user, agent, old)
+
+
+def page_for(db: Session, user: User, page: int, size: int):
+    roots = (
+        select(Refresh.family_id, Refresh.created_at)
+        .where(Refresh.user_id == user.id, Refresh.previous_id.is_(None))
+        .subquery()
+    )
+    active = (
+        select(Refresh, roots.c.created_at)
+        .join(roots, roots.c.family_id == Refresh.family_id)
+        .where(
+            Refresh.user_id == user.id,
+            Refresh.revoked_at.is_(None),
+            Refresh.expires_at > utc_now(),
+        )
+    )
+    total = db.scalar(select(func.count()).select_from(active.subquery()))
+    offset = (page - 1) * size
+    if offset >= total:
+        return total, []
+    return total, db.execute(
+        active.order_by(roots.c.created_at.desc(), Refresh.family_id)
+        .offset(offset)
+        .limit(size)
+    ).all()
