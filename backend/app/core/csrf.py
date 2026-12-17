@@ -1,16 +1,12 @@
-"""CSRF groundwork for the future cookie-based authentication flow.
+"""Double submit and signed CSRF tokens for browser requests."""
 
-The refresh token will live in an HttpOnly cookie (see DECISIONS.md), so unsafe
-requests must also carry a CSRF token. This module implements the double-submit
-cookie pattern without enforcing it on any route yet: authentication endpoints
-will opt in with ``Depends(verify_csrf)`` in a later stage.
-"""
-
+import hmac
 import secrets
 
 from fastapi import HTTPException, Request, Response, status
 
 from app.core.config import settings
+from app.services.sessions import key
 
 CSRF_HEADER_NAME = "X-CSRF-Token"
 CSRF_COOKIE_NAME = "csrf_token"
@@ -65,3 +61,39 @@ async def verify_csrf(request: Request) -> None:
             status_code=status.HTTP_403_FORBIDDEN,
             detail="CSRF-токен отсутствует или недействителен",
         )
+
+
+def signed_token(family="public"):
+    nonce = generate_csrf_token()
+    signature = hmac.digest(key("csrf"), f"{family}:{nonce}".encode(), "sha256").hex()
+    return f"{family}.{nonce}.{signature}"
+
+
+def valid_signature(value: str, family=None):
+    parts = value.split(".")
+    if len(parts) != 3 or not value.isascii():
+        return False
+    scope, nonce, sig = parts
+    expected = hmac.digest(key("csrf"), f"{scope}:{nonce}".encode(), "sha256").hex()
+    return (family is None or str(family) == scope) and secrets.compare_digest(
+        sig, expected
+    )
+
+
+def require_family(request: Request, family):
+    if not valid_signature(request.cookies.get(CSRF_COOKIE_NAME, ""), family):
+        raise HTTPException(403)
+
+
+async def browser_guard(request: Request):
+    if request.method in SAFE_METHODS:
+        return
+    origin = request.headers.get("origin")
+    if (
+        not origin
+        or origin not in settings.cors_origins
+        or (settings.app_env == "production" and not origin.startswith("https://"))
+    ):
+        raise HTTPException(403)
+    await verify_csrf(request)
+    require_family(request, None)

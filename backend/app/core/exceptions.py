@@ -100,15 +100,19 @@ async def validation_exception_handler(
     )
 
 
-async def unhandled_exception_handler(
-    request: Request, exc: Exception
-) -> JSONResponse:
-    logger.exception("Unhandled error while processing %s %s", request.method, request.url.path)
+async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONResponse:
+    logger.error("Unhandled %s in %s", type(exc).__name__, request.method)
     code, message = ERROR_MESSAGES[500]
-    return JSONResponse(status_code=500, content=error_payload(code, message))
+    return JSONResponse(
+        status_code=500,
+        content=error_payload(code, message),
+        headers={"Cache-Control": "no-store"},
+    )
 
 
 def register_exception_handlers(application: FastAPI) -> None:
     application.add_exception_handler(StarletteHTTPException, http_exception_handler)
-    application.add_exception_handler(RequestValidationError, validation_exception_handler)
+    application.add_exception_handler(
+        RequestValidationError, validation_exception_handler
+    )
     application.add_exception_handler(Exception, unhandled_exception_handler)

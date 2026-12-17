@@ -34,6 +34,18 @@ def create_application() -> FastAPI:
             allow_headers=settings.cors_allow_headers,
         )
 
+    @application.middleware("http")
+    async def prevent_caching(request, call_next):
+        response = await call_next(request)
+        if request.url.path.startswith(
+            tuple(
+                f"{settings.api_v1_prefix}/{part}"
+                for part in ("auth/", "admin/", "users/")
+            )
+        ):
+            response.headers["Cache-Control"] = "no-store"
+        return response
+
     register_exception_handlers(application)
 
     @application.get("/", include_in_schema=False)

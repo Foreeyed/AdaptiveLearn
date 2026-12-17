@@ -31,6 +31,12 @@ class Settings(BaseSettings):
     # Explicit URL override (must include the SQLAlchemy driver, e.g.
     # postgresql+psycopg://...). By default the URL is assembled from the
     # POSTGRES_* fields below, which safely escapes special characters.
+    public_origin: str = "http://localhost:8080"
+    smtp_host: str = ""
+    smtp_port: int = Field(default=587, ge=1, le=65535)
+    smtp_user: str = ""
+    smtp_password: SecretStr = SecretStr("")
+    smtp_from: str = ""
     auth_secret: SecretStr = SecretStr("")
     database_url: SecretStr | None = None
     postgres_host: str = "localhost"
