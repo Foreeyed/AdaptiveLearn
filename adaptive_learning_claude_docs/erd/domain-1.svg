@@ -14,13 +14,13 @@
 <g id="edge1" class="edge">
 <title>users&#45;&gt;refresh_sessions:w</title>
 <g id="a_edge1"><a xlink:title="users(id) → refresh_sessions(user_id)">
-<path fill="none" stroke="#354d88" d="M240.89,-649.35C268.37,-760.14 312.18,-895.4 365.79,-915.86"/>
-<polygon fill="#354d88" stroke="#354d88" points="235.9,-644.12 242.89,-642.4 243.23,-643.8 236.24,-645.52 235.9,-644.12"/>
-<polyline fill="none" stroke="#354d88" points="239.22,-642.56 240.08,-646.06"/>
-<polygon fill="#354d88" stroke="#354d88" points="236.76,-647.62 243.75,-645.9 244.09,-647.29 237.1,-649.01 236.76,-647.62"/>
-<polyline fill="none" stroke="#354d88" points="240.08,-646.06 240.94,-649.55"/>
-<polygon fill="#354d88" stroke="#354d88" points="372.22,-917.09 378.69,-921.62 376.09,-917.82 378.97,-918.37 378.97,-918.37 378.97,-918.37 376.09,-917.82 379.9,-915.25 372.22,-917.09"/>
-<ellipse fill="none" stroke="#354d88" cx="367.71" cy="-916.22" rx="2.88" ry="2.88"/>
+<path fill="none" stroke="#354d88" d="M299.57,-648.73C300.53,-650.83 301.46,-652.92 302.38,-655 349.28,-762.09 265.21,-905.83 365.37,-917.71"/>
+<polygon fill="#354d88" stroke="#354d88" points="293.68,-644.61 300.21,-641.57 300.82,-642.88 294.29,-645.91 293.68,-644.61"/>
+<polyline fill="none" stroke="#354d88" points="296.64,-642.44 298.16,-645.7"/>
+<polygon fill="#354d88" stroke="#354d88" points="295.2,-647.87 301.73,-644.83 302.33,-646.14 295.81,-649.18 295.2,-647.87"/>
+<polyline fill="none" stroke="#354d88" points="298.16,-645.7 299.68,-648.96"/>
+<polygon fill="#354d88" stroke="#354d88" points="372.1,-918.08 379.11,-921.72 376.03,-918.3 378.96,-918.46 378.96,-918.46 378.96,-918.46 376.03,-918.3 379.47,-915.25 372.1,-918.08"/>
+<ellipse fill="none" stroke="#354d88" cx="367.51" cy="-917.83" rx="2.88" ry="2.88"/>
 </a>
 </g>
 </g>
@@ -403,6 +403,47 @@
 <polygon fill="#eff4f9" stroke="none" points="484.25,-1 484.25,-24.5 548.25,-24.5 548.25,-1 484.25,-1"/>
 <text xml:space="preserve" text-anchor="start" x="489.25" y="-9.25" font-family="Arial" font-size="10.00" fill="#506378">timestamptz</text>
 <polygon fill="none" stroke="#354d88" points="380,0 380,-168 549.25,-168 549.25,0 380,0"/>
+</a>
+</g>
+</g>
+<!-- operation_limits -->
+<g id="node6" class="node">
+<title>operation_limits</title>
+<g id="a_node6"><a xlink:title="Счётчик неудачных операций в фиксированном окне">
+<polygon fill="white" stroke="none" points="127.5,-666.75 127.5,-811.25 289.25,-811.25 289.25,-666.75 127.5,-666.75"/>
+<polygon fill="#354d88" stroke="none" points="128.5,-785.25 128.5,-810.25 288.25,-810.25 288.25,-785.25 128.5,-785.25"/>
+<text xml:space="preserve" text-anchor="start" x="133.5" y="-793.9" font-family="Arial" font-weight="bold" font-size="13.00" fill="white">operation_limits</text>
+<polygon fill="#ffffff" stroke="none" points="128.5,-761.75 128.5,-785.25 150.5,-785.25 150.5,-761.75 128.5,-761.75"/>
+<text xml:space="preserve" text-anchor="start" x="133.5" y="-770.2" font-family="Arial" font-size="9.00" fill="#354d88">PK</text>
+<polygon fill="#ffffff" stroke="none" points="150.5,-761.75 150.5,-785.25 224.25,-785.25 224.25,-761.75 150.5,-761.75"/>
+<text xml:space="preserve" text-anchor="start" x="155.5" y="-769.8" font-family="Arial" font-size="11.00" fill="#152c43">operation</text>
+<polygon fill="#ffffff" stroke="none" points="224.25,-761.75 224.25,-785.25 288.25,-785.25 288.25,-761.75 224.25,-761.75"/>
+<text xml:space="preserve" text-anchor="start" x="229.25" y="-770" font-family="Arial" font-size="10.00" fill="#506378">varchar</text>
+<polygon fill="#eff4f9" stroke="none" points="128.5,-738.25 128.5,-761.75 150.5,-761.75 150.5,-738.25 128.5,-738.25"/>
+<text xml:space="preserve" text-anchor="start" x="133.5" y="-746.7" font-family="Arial" font-size="9.00" fill="#354d88">PK</text>
+<polygon fill="#eff4f9" stroke="none" points="150.5,-738.25 150.5,-761.75 224.25,-761.75 224.25,-738.25 150.5,-738.25"/>
+<text xml:space="preserve" text-anchor="start" x="155.5" y="-746.3" font-family="Arial" font-size="11.00" fill="#152c43">subject_hash</text>
+<polygon fill="#eff4f9" stroke="none" points="224.25,-738.25 224.25,-761.75 288.25,-761.75 288.25,-738.25 224.25,-738.25"/>
+<text xml:space="preserve" text-anchor="start" x="229.25" y="-746.5" font-family="Arial" font-size="10.00" fill="#506378">bytea</text>
+<polygon fill="#ffffff" stroke="none" points="128.5,-714.75 128.5,-738.25 150.5,-738.25 150.5,-714.75 128.5,-714.75"/>
+<text xml:space="preserve" text-anchor="start" x="133.5" y="-723.2" font-family="Arial" font-size="9.00" fill="#354d88">PK</text>
+<polygon fill="#ffffff" stroke="none" points="150.5,-714.75 150.5,-738.25 224.25,-738.25 224.25,-714.75 150.5,-714.75"/>
+<text xml:space="preserve" text-anchor="start" x="155.5" y="-722.8" font-family="Arial" font-size="11.00" fill="#152c43">window_start</text>
+<polygon fill="#ffffff" stroke="none" points="224.25,-714.75 224.25,-738.25 288.25,-738.25 288.25,-714.75 224.25,-714.75"/>
+<text xml:space="preserve" text-anchor="start" x="229.25" y="-723" font-family="Arial" font-size="10.00" fill="#506378">timestamptz</text>
+<polygon fill="#eff4f9" stroke="none" points="128.5,-691.25 128.5,-714.75 150.5,-714.75 150.5,-691.25 128.5,-691.25"/>
+<text xml:space="preserve" text-anchor="start" x="133.5" y="-699.7" font-family="Arial" font-size="9.00" fill="#354d88"> </text>
+<polygon fill="#eff4f9" stroke="none" points="150.5,-691.25 150.5,-714.75 224.25,-714.75 224.25,-691.25 150.5,-691.25"/>
+<text xml:space="preserve" text-anchor="start" x="155.5" y="-699.3" font-family="Arial" font-size="11.00" fill="#152c43">failures</text>
+<polygon fill="#eff4f9" stroke="none" points="224.25,-691.25 224.25,-714.75 288.25,-714.75 288.25,-691.25 224.25,-691.25"/>
+<text xml:space="preserve" text-anchor="start" x="229.25" y="-699.5" font-family="Arial" font-size="10.00" fill="#506378">integer</text>
+<polygon fill="#ffffff" stroke="none" points="128.5,-667.75 128.5,-691.25 150.5,-691.25 150.5,-667.75 128.5,-667.75"/>
+<text xml:space="preserve" text-anchor="start" x="133.5" y="-676.2" font-family="Arial" font-size="9.00" fill="#354d88"> </text>
+<polygon fill="#ffffff" stroke="none" points="150.5,-667.75 150.5,-691.25 224.25,-691.25 224.25,-667.75 150.5,-667.75"/>
+<text xml:space="preserve" text-anchor="start" x="155.5" y="-675.8" font-family="Arial" font-size="11.00" fill="#152c43">expires_at</text>
+<polygon fill="#ffffff" stroke="none" points="224.25,-667.75 224.25,-691.25 288.25,-691.25 288.25,-667.75 224.25,-667.75"/>
+<text xml:space="preserve" text-anchor="start" x="229.25" y="-676" font-family="Arial" font-size="10.00" fill="#506378">timestamptz</text>
+<polygon fill="none" stroke="#354d88" points="127.5,-666.75 127.5,-811.25 289.25,-811.25 289.25,-666.75 127.5,-666.75"/>
 </a>
 </g>
 </g>

@@ -1,12 +1,12 @@
 # Словарь данных · Bootstrap 1.3
 
-Проект для согласования · PostgreSQL 16+ · [Решения и инварианты](../DATABASE_DESIGN.md) · [Общая ER-диаграмма](overview.svg)
+Согласовано на этапе 1.3 · PostgreSQL 16+ · [Решения и инварианты](../DATABASE_DESIGN.md) · [Общая ER-диаграмма](overview.svg)
 
-34 таблицы, 305 столбцов, 57 внешних ключей. Все FK имеют ON DELETE RESTRICT и ON UPDATE RESTRICT. Идентификаторы неизменяемы. Столбцы с пометкой NULL необязательны, остальные NOT NULL. Знак = указывает DEFAULT. Даты создания и изменения задаёт backend в UTC. Для UUID первичных ключей backend создаёт UUID v4. Ключи и индексы перечислены в порядке столбцов. Частичные ключи и общие правила указаны в [проекте схемы](../DATABASE_DESIGN.md).
+35 таблиц, 311 столбцов, 57 внешних ключей. Все FK имеют ON DELETE RESTRICT и ON UPDATE RESTRICT. Идентификаторы неизменяемы. Столбцы с пометкой NULL необязательны, остальные NOT NULL. Знак = указывает DEFAULT. Даты создания и изменения задаёт backend в UTC. Для одиночных UUID первичных ключей backend создаёт UUID v4. Ключи и индексы перечислены в порядке столбцов. Частичные ключи и общие правила указаны в [проекте схемы](../DATABASE_DESIGN.md).
 
 В строке FK сначала указана дочерняя таблица через её поля. После стрелки — родитель и его ключ. В скобках после ссылки указано число родителей на одну дочернюю строку и число дочерних строк на одного родителя. Композитные ссылки используют MATCH SIMPLE. Для необязательной ссылки условие её включения задаёт первый столбец.
 
-- [ER 1 · Доступ и профиль](domain-1.svg) — [users](#users), [refresh_sessions](#refresh_sessions), [email_verification_tokens](#email_verification_tokens), [password_reset_codes](#password_reset_codes), [user_avatars](#user_avatars)
+- [ER 1 · Доступ и профиль](domain-1.svg) — [users](#users), [refresh_sessions](#refresh_sessions), [email_verification_tokens](#email_verification_tokens), [password_reset_codes](#password_reset_codes), [user_avatars](#user_avatars), [operation_limits](#operation_limits)
 - [ER 2 · Дисциплины и зачисления](domain-2.svg) — [courses](#courses), [course_enrollments](#course_enrollments), [course_invitation_codes](#course_invitation_codes)
 - [ER 3 · Программа и материалы](domain-3.svg) — [topics](#topics), [topic_prerequisites](#topic_prerequisites), [content_blocks](#content_blocks), [content_block_links](#content_block_links), [content_block_progress](#content_block_progress)
 - [ER 4 · Практика](domain-4.svg) — [practical_tasks](#practical_tasks), [task_test_configs](#task_test_configs), [task_submissions](#task_submissions), [task_submission_reviews](#task_submission_reviews)
@@ -128,6 +128,22 @@
 - UNIQUE `(user_id)`, `(storage_path)`
 - file_size от 1 до 5 242 880 байт. В БД использовать MIME image/jpeg, image/png, image/webp. Сервис сверяет фактический тип и хранит относительный ключ объекта.
 
+### operation_limits
+
+Счётчик неудачных операций в фиксированном окне.
+
+| Поле | Тип | NULL / DEFAULT | Допустимые значения |
+|---|---|---|---|
+| `operation` | `varchar` | — | `login`, `reset`, `join` |
+| `subject_hash` | `bytea` | — | — |
+| `window_start` | `timestamptz` | — | — |
+| `failures` | `integer` | = `0` | — |
+| `expires_at` | `timestamptz` | — | — |
+
+- PK `(operation, subject_hash, window_start)`
+- Индексы `(expires_at)`
+- Длина subject_hash 32 байта. failures ≥ 0, expires_at > window_start. Субъект может не иметь аккаунта, поэтому FK на пользователя нет. Лимиты и сроки приведены в разделе 5 проекта схемы.
+
 ## Дисциплины и зачисления
 
 [Открыть связи раздела](domain-2.svg)
@@ -169,6 +185,7 @@
 | `joined_at` | `timestamptz` | — | — |
 | `revoked_by` | `uuid` | NULL | — |
 | `revoked_at` | `timestamptz` | NULL | — |
+| `rejoin_allowed_at` | `timestamptz` | NULL | — |
 
 - PK `(id)`
 - FK `(course_id)` → [courses](#courses) `(id)` (родителей 1, дочерних строк 0..N)
@@ -176,7 +193,7 @@
 - FK `(revoked_by)` → [users](#users) `(id)` (родителей 0..1, дочерних строк 0..N)
 - UNIQUE `(course_id, student_id)`, `(id, course_id)`
 - Индексы `(student_id, status)`, `(course_id, status)`
-- Для revoked обязательны обе отметки отзыва, для active обе NULL. revoked_at ≥ joined_at. joined_at фиксирует первое подключение. Повторный вход и причину отзыва сохранять в аудите.
+- Для revoked обязательны обе отметки отзыва, для active обе NULL. revoked_at ≥ joined_at. joined_at фиксирует первое подключение. Разрешение rejoin_allowed_at возможно только при revoked после отзыва преподавателем и не раньше revoked_at. При восстановлении и новом отзыве очищать разрешение. Причину, автора и изменения сохранять в аудите.
 
 ### course_invitation_codes
 
@@ -379,7 +396,7 @@
 - FK `(test_attempt_id, enrollment_id, task_id)` → [test_attempts](#test_attempts) `(id, enrollment_id, task_id)` (родителей 0..1, дочерних строк 0..1)
 - UNIQUE `(task_id, enrollment_id, submission_number)`, `(test_attempt_id)`
 - Индексы `(enrollment_id, status)`
-- submission_number ≥ 1. completed_at заполнено ровно для completed. Дискриминатор и допустимая форма данных приведены ниже. Новая версия получает новый номер и строку.
+- submission_number ≥ 1. completed_at заполнено ровно для completed. Форма данных приведена в разделе 3 проекта схемы. Для auto_test требуется submitted или expired с непустым выбором хотя бы в одном вопросе. Новая версия получает новый номер и строку.
 
 ### task_submission_reviews
 
@@ -531,7 +548,7 @@
 | `deadline_at` | `timestamptz` | NULL | — |
 | `submitted_at` | `timestamptz` | NULL | — |
 | `finished_at` | `timestamptz` | NULL | — |
-| `cancel_reason` | `text` | NULL | `student_cancelled`, `course_suspended`, `course_archived`, `access_revoked`, `account_blocked`, `student_left` |
+| `cancel_reason` | `varchar` | NULL | `student_cancelled`, `course_suspended`, `course_archived`, `access_revoked`, `account_blocked`, `student_left` |
 | `total_questions` | `integer` | — | — |
 | `correct_count` | `integer` | NULL | — |
 | `incorrect_count` | `integer` | NULL | — |

@@ -358,7 +358,7 @@
 <polygon fill="#ffffff" stroke="none" points="228.5,-293.25 228.5,-316.75 339,-316.75 339,-293.25 228.5,-293.25"/>
 <text xml:space="preserve" text-anchor="start" x="233.5" y="-301.3" font-family="Arial" font-size="11.00" fill="#152c43">cancel_reason ?</text>
 <polygon fill="#ffffff" stroke="none" points="339,-293.25 339,-316.75 403,-316.75 403,-293.25 339,-293.25"/>
-<text xml:space="preserve" text-anchor="start" x="344" y="-301.5" font-family="Arial" font-size="10.00" fill="#506378">text</text>
+<text xml:space="preserve" text-anchor="start" x="344" y="-301.5" font-family="Arial" font-size="10.00" fill="#506378">varchar</text>
 <polygon fill="#eff4f9" stroke="none" points="206.5,-269.75 206.5,-293.25 228.5,-293.25 228.5,-269.75 206.5,-269.75"/>
 <text xml:space="preserve" text-anchor="start" x="211.5" y="-278.2" font-family="Arial" font-size="9.00" fill="#1b597c"> </text>
 <polygon fill="#eff4f9" stroke="none" points="228.5,-269.75 228.5,-293.25 339,-293.25 339,-269.75 228.5,-269.75"/>

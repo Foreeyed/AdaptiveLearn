@@ -7,7 +7,7 @@
 В этапе 1.3 подготовлены [проект БД](adaptive_learning_claude_docs/DATABASE_DESIGN.md),
 [словарь данных](adaptive_learning_claude_docs/erd/DICTIONARY.md) и
 [ER-диаграмма](adaptive_learning_claude_docs/erd/overview.svg).
-Схема ожидает согласования. Модели и миграции пока отсутствуют.
+Схема согласована. В ней 35 таблиц, 311 столбцов и 57 внешних ключей. Модели и миграции пока отсутствуют.
 
 ## Стек
 
