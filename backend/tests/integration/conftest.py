@@ -83,3 +83,33 @@ def authorize(db, browser):
         return sid
 
     return bind
+
+
+@pytest.fixture
+def signed_in(browser, db):
+    from secrets import token_urlsafe
+
+    from app.core.security import hash_password
+    from app.models import User
+    from app.models.common import utc_now
+
+    c, _ = browser
+    data = {"email": "member@example.com", "password": token_urlsafe()}
+    db.add(
+        User(
+            email=data["email"],
+            password_hash=hash_password(data["password"]),
+            role="student",
+            email_verified_at=utc_now(),
+            first_name="A",
+            last_name="B",
+        )
+    )
+    db.flush()
+    result = c.post("auth/login", json=data)
+    assert result.status_code == 200
+    assert "refresh_token" not in result.text
+    assert "HttpOnly" in result.headers["set-cookie"]
+    c.headers["Authorization"] = "Bearer " + result.json()["access_token"]
+    c.headers["X-CSRF-Token"] = c.cookies["csrf_token"]
+    return data
