@@ -13,6 +13,9 @@ Base `/api/v1`; JSON; UUID; Pydantic schemas; единый формат ошиб
 ```
 
 ## Auth
+
+Этап 2.2.1 — [проект контрактов](AUTH_API.md) и [OpenAPI 3.1](auth.openapi.yaml). Вопросы Q1–Q11 обсуждаются по очереди. До согласования исходные требования ниже остаются в силе. Маршруты проекта пока не реализованы.
+
 `POST /auth/register`, `/auth/verify-email`, `/auth/resend-verification`, `/auth/login`, `/auth/refresh`, `/auth/logout`, `/auth/logout-all`, `/auth/password/forgot`, `/auth/password/verify`, `/auth/password/reset`.
 Публичная регистрация создаёт только student. До подтверждения Email учебные действия запрещены. Reset code одноразовый, 10 минут, 5 попыток, resend не чаще 1 раза/мин; не раскрывать существование Email; после смены пароля отозвать все refresh sessions.
 
