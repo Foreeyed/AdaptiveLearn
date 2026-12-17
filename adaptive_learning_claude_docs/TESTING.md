@@ -1,0 +1,25 @@
+# Testing strategy
+
+## Backend unit
+Pytest. Проверять пороги 0/49/50/79/80/100; scoring; single/multiple choice; генерацию теста; достаточность банка; prerequisites/cycles; adaptation; review; readiness; permissions.
+
+## Backend integration
+Использовать отдельную PostgreSQL test DB, например в Docker. Проверять auth, CRUD курсов/тем, invitation code race conditions, тестовые попытки/ответы/timer/timeout, scoring, plan updates, manual assignments, submissions/reviews, CSV preview/confirm, notifications/audit.
+
+## API permissions
+Для каждой роли проверить allowed/denied. Студент не получает чужие данные; teacher — только свои курсы; student не меняет роль; правильные ответы скрыты до submit; завершённую попытку нельзя менять; blocked/revoked users теряют соответствующий доступ.
+
+## Frontend
+Vitest + React Testing Library: формы, validation, route guards, loading/empty/error, dashboards, test UI, autosave states, responsive key screens.
+
+## E2E
+Playwright: admin creates teacher → teacher creates course/topics/prerequisites/content/questions/config → activates course → student registers/verifies/joins → diagnostic → plan → topic study/intermediate test → adaptation → teacher reviews submission → student masters required topics → final exam → completion → review mode.
+
+## Edge cases
+Закрытие браузера; resume; deadline; пустые ответы; double submit; parallel start; edit question after prior attempt; archive content; diagnostic mastery with unmet prerequisites; cycle dependencies; disabled invitation code; max uses; block user; SMTP failure; DB unavailable; backup/restore failure.
+
+## Load
+Locust или аналог. Цель до 200 concurrent users. Проверять auth, dashboard, course, test answer submissions, analytics. Цели API p95/типовые запросы до 500 ms и основные страницы до 3 s должны быть подтверждены измерениями и окружением.
+
+## MVP mandatory
+Unit, integration, permissions, базовые frontend tests, ключевые E2E, базовая нагрузочная проверка. Full security audit, CI/CD и масштабные load tests — после MVP.

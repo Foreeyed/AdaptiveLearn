@@ -221,3 +221,30 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# ---------------------------------------------------------------------------
+# Project: AdaptiveLearn (frontend / Docker / local environment)
+# ---------------------------------------------------------------------------
+node_modules/
+frontend/dist/
+frontend/.vite/
+*.tsbuildinfo
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Local environment files (keep the template only)
+.env
+.env.*
+!.env.example
+
+# Docker runtime data
+postgres_data/
+
+# Test and coverage output
+coverage/
+.playwright/
+
+# OS files
+.DS_Store

@@ -1,0 +1,63 @@
+# REST API specification
+
+## Общие правила
+Base `/api/v1`; JSON; UUID; Pydantic schemas; единый формат ошибок; pagination для списков; Backend проверяет роль, ownership и enrollment. Архивирование вместо физического удаления. Правильные ответы скрыты до завершения теста.
+
+Пагинация:
+```json
+{"data":[],"pagination":{"page":1,"page_size":20,"total":100,"total_pages":5}}
+```
+Ошибка:
+```json
+{"error":{"code":"VALIDATION_ERROR","message":"Проверьте введённые данные","details":[]}}
+```
+
+## Auth
+`POST /auth/register`, `/auth/verify-email`, `/auth/resend-verification`, `/auth/login`, `/auth/refresh`, `/auth/logout`, `/auth/logout-all`, `/auth/password/forgot`, `/auth/password/verify`, `/auth/password/reset`.
+Публичная регистрация создаёт только student. До подтверждения Email учебные действия запрещены. Reset code одноразовый, 10 минут, 5 попыток, resend не чаще 1 раза/мин; не раскрывать существование Email; после смены пароля отозвать все refresh sessions.
+
+## Users
+`GET /users/me`, `PATCH /users/me`, `PATCH /users/me/password`, `POST /users/me/avatar`, `DELETE /users/me/avatar`, `GET /users/me/sessions`, `DELETE /users/me/sessions/{sessionId}`.
+
+## Admin
+`GET /admin/users`, `POST /admin/users`, `GET /admin/users/{userId}`, `PATCH /admin/users/{userId}`, `POST /admin/users/{userId}/block`, `POST /admin/users/{userId}/unblock`, `PATCH /admin/users/{userId}/role`, `GET /admin/teachers`, `GET /admin/courses`, `GET /admin/statistics`, `GET /admin/audit-logs`, `GET /admin/audit-logs/{logId}`.
+
+## Courses/enrollments
+`POST /courses`, `GET /courses`, `GET /courses/{courseId}`, `PATCH /courses/{courseId}`, `PATCH /courses/{courseId}/status`, `GET /courses/{courseId}/students`, `GET /courses/{courseId}/statistics`, `POST /courses/{courseId}/archive`.
+Codes: `POST/GET /courses/{courseId}/invitation-codes`, `PATCH /courses/{courseId}/invitation-codes/{codeId}`, `POST /courses/{courseId}/invitation-codes/{codeId}/regenerate`.
+Enrollment: `POST /enrollments/join`, `GET /enrollments`, `GET /enrollments/{enrollmentId}`, `DELETE /enrollments/{enrollmentId}` (logical revoke). Student management: `GET /courses/{courseId}/students/{studentId}`, `PATCH /courses/{courseId}/students/{studentId}/status`, `DELETE /courses/{courseId}/students/{studentId}`.
+
+## Curriculum
+`POST/GET /courses/{courseId}/topics`, `GET/PATCH /topics/{topicId}`, `PATCH /courses/{courseId}/topics/reorder`, `POST /topics/{topicId}/archive`, `GET/PUT /topics/{topicId}/prerequisites`.
+
+## Materials
+`POST/GET /topics/{topicId}/materials`, `GET/PATCH /materials/{materialId}`, `PATCH /topics/{topicId}/materials/reorder`, `POST /materials/{materialId}/archive`, `POST /materials/{materialId}/links`, `DELETE /materials/{materialId}/links/{linkId}`, `GET/PUT /materials/{materialId}/progress`.
+
+## Questions
+`POST/GET /topics/{topicId}/questions`, `GET/PATCH /questions/{questionId}`, `POST /questions/{questionId}/archive`, `POST /courses/{courseId}/questions/import/preview`, `POST /courses/{courseId}/questions/import/confirm`, `GET /courses/{courseId}/questions/export`.
+CSV preview возвращает временный preview token, срок действия, строки и ошибки; confirm принимает действующий token и импортирует атомарно.
+
+## Tests
+Configs: `GET /courses/{courseId}/tests/configs`, `GET/PUT /courses/{courseId}/tests/configs/{type}`.
+Attempts: `POST /tests/start`, `GET /tests/attempts`, `GET /tests/attempts/{attemptId}`, `GET /tests/attempts/{attemptId}/status`, `PUT /tests/attempts/{attemptId}/answers/{questionId}`, `POST /tests/attempts/{attemptId}/submit`, `POST /tests/attempts/{attemptId}/resume`, `GET /tests/attempts/{attemptId}/result`.
+Intermediate требует topic_id. Auto-test использует task context. Backend проверяет доступность, банк вопросов и отсутствие другой активной попытки. Submit/timeout транзакционно завершает попытку.
+
+## Tasks
+`POST/GET /topics/{topicId}/tasks`, `GET/PATCH /tasks/{taskId}`, `POST /tasks/{taskId}/archive`, `POST /tasks/{taskId}/submissions`, `GET /tasks/{taskId}/submissions/me`, `GET /courses/{courseId}/submissions`, `GET /submissions/{submissionId}`, `POST /submissions/{submissionId}/review`, `POST /submissions/{submissionId}/resubmit`, `POST /tasks/{taskId}/auto-attempts/start`.
+Resubmit создаёт новую submission. Проверять, что reviewer — преподаватель дисциплины.
+
+## Learning
+`GET /courses/{courseId}/learning-plan`, `GET /learning/topics/{topicId}/status`, `POST /learning/topics/{topicId}/start`, `POST /learning/topics/{topicId}/review`, `GET /learning/recommendations`, `GET /learning/history`, `PATCH /learning/plan-items/{itemId}` (teacher only).
+Возвращать отдельно `mastery_status` и вычисляемый `availability_status`.
+
+## Analytics
+`GET /analytics/student/overview`, `GET /analytics/courses/{courseId}`, `GET /analytics/courses/{courseId}/students`, `GET /analytics/courses/{courseId}/topics`, `GET /analytics/students/{studentId}`, `GET /analytics/students/{studentId}/history`.
+
+## Notifications
+`GET /notifications`, `GET /notifications/unread-count`, `PATCH /notifications/{notificationId}/read`, `POST /notifications/read-all`, `DELETE /notifications/{notificationId}`. Polling достаточно.
+
+## Backup
+`GET /admin/backups`, `GET /admin/backups/{backupId}`, `POST /admin/backups`, `POST /admin/backups/{backupId}/verify`, `POST /admin/backups/{backupId}/restore`.
+Restore только admin, повторное подтверждение, maintenance mode, предварительная копия, audit. Не принимать filesystem path от клиента.
+
+Каждый endpoint должен иметь request/response schema, права, ошибки, pagination/filtering и OpenAPI описание.

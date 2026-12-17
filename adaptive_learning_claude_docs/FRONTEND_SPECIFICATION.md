@@ -1,0 +1,46 @@
+# Frontend specification
+
+## UX
+Современный минималистичный SaaS Dashboard. Светлая тема основная, нейтральная палитра, ясная навигация, компактные карточки и таблицы. Не перегружать главные экраны графиками, цифрами, шкалами и индикаторами. Подробная аналитика — отдельно. MVP полностью на русском; строки вынести из компонентов для будущей локализации.
+
+## Layout
+Desktop: sidebar слева, header с breadcrumbs/уведомлениями/профилем.
+Tablet: сворачиваемая sidebar.
+Mobile: drawer, адаптированные карточки и таблицы.
+
+## Экраны
+Public: login, register, email verification, password reset, 403, 404.
+Common: profile, notifications.
+Student: dashboard, courses, course overview, diagnostic, trajectory, topic study, tasks, tests, final exam, analytics, history.
+Teacher: dashboard, courses, students, curriculum, materials, question bank, tasks, submissions review, individual plans, analytics, settings.
+Admin: dashboard, users, teachers, courses, access, audit logs, backups, notifications, profile.
+
+## Навигация
+Примеры URL:
+`/login`, `/register`, `/profile`;
+`/student/dashboard`, `/student/courses/:courseId`, `/student/courses/:courseId/trajectory`, `/student/courses/:courseId/topics/:topicId`, `/student/tests/:attemptId`;
+`/teacher/dashboard`, `/teacher/courses/:courseId/curriculum`, `/teacher/courses/:courseId/questions`, `/teacher/courses/:courseId/students`;
+`/admin/dashboard`, `/admin/users`, `/admin/courses`, `/admin/audit-logs`.
+
+## Студенческий UX
+Dashboard — карточки дисциплин с компактным прогрессом, освоенными/оставшимися темами и статусом.
+Course overview — постоянная контекстная навигация; до диагностики призыв пройти диагностику, после — траектория, экзамен после readiness, после завершения — review mode.
+Trajectory — карта+список; Desktop/Laptop карта по умолчанию, Tablet оба режима, Mobile список. React Flow допустим, но список обязателен как альтернатива.
+Topic study — свободная навигация между теорией и практикой, обязательный промежуточный тест для завершения.
+Tasks — список и отдельная страница/панель.
+Test UI — один вопрос, номера, назад/вперёд, счётчик, таймер при наличии, сводка, изменение до submit. Показывать saved/pending/error. Не показывать correct answers до завершения.
+
+## Teacher/Admin UX
+Teacher dashboard — карточки дисциплин и компактная статистика. Разделы: дисциплины, студенты, программа, материалы, банк вопросов, задания, проверка работ, индивидуальные планы, аналитика, настройки.
+Admin разделы: dashboard, users, teachers, courses, access, audit logs, backups, notifications, profile.
+
+## State/auth
+TanStack Query — server state; React state — UI; React Hook Form + Zod — формы. Redux/Zustand не добавлять без причины.
+Access Token — только в памяти; Refresh Token — HttpOnly Cookie. Single-flight refresh и один повтор запроса. Backend всё равно проверяет права. Cookie/CSRF/credentials должны быть настроены согласованно.
+
+## Errors
+Единые loading/empty/success/error/offline состояния. 400 validation, 401 refresh, 403 forbidden, 404 not found, 409 conflict, 422 field errors, 429 rate limit, 500 generic. Не показывать traceback/SQL.
+
+## Components
+Переиспользуемые Button, Input, Select, Dialog, Drawer, Card, Table, Badge, Toast, EmptyState, LoadingState, ErrorState, Pagination, ConfirmDialog. Использовать shadcn/ui/Tailwind.
+Доступность: labels, keyboard navigation, visible focus, contrast, accessible names.
