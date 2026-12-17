@@ -1,0 +1,40 @@
+# Standalone project. Never merge with docker-compose.yml.
+x-test-environment: &test-environment
+  APP_ENV: test
+  POSTGRES_HOST: db-test
+  POSTGRES_DB: adaptive_test
+  POSTGRES_USER: adaptive_test
+  POSTGRES_PASSWORD: ${TEST_DB_PASSWORD:?Use scripts/test-db.sh}
+  ALEMBIC_DATABASE_URL: postgresql+psycopg://adaptive_test:${TEST_DB_PASSWORD:?Use scripts/test-db.sh}@db-test:5432/adaptive_test
+
+services:
+  db-test:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: adaptive_test
+      POSTGRES_USER: adaptive_test
+      POSTGRES_PASSWORD: ${TEST_DB_PASSWORD:?Use scripts/test-db.sh}
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "adaptive_test", "-d", "adaptive_test", "-h", "127.0.0.1"]
+      interval: 1s
+      timeout: 3s
+      retries: 30
+  migrations:
+    build: ./backend
+    environment: *test-environment
+    healthcheck:
+      disable: true
+    command: ["python", "-m", "alembic", "current"]
+  tests:
+    build:
+      context: ./backend
+      target: test
+    environment:
+      <<: *test-environment
+      RUN_DB_TESTS: "1"
+
+networks:
+  default:
+    internal: true

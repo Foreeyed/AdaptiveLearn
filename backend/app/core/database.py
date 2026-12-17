@@ -1,16 +1,10 @@
-"""SQLAlchemy setup for PostgreSQL.
-
-The engine is created lazily so importing the application (for tests, CLI or
-OpenAPI generation) does not require a running database. Alembic migrations and
-ORM models will be added in later stages; this module only provides the shared
-engine, session factory and declarative base.
-"""
+"""Lazy PostgreSQL engine, session factory and shared ORM metadata."""
 
 import logging
 from collections.abc import Generator
 from functools import lru_cache
 
-from sqlalchemy import create_engine, text
+from sqlalchemy import MetaData, create_engine, text
 from sqlalchemy.engine import Engine
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
@@ -21,7 +15,15 @@ logger = logging.getLogger(__name__)
 
 
 class Base(DeclarativeBase):
-    """Declarative base for future SQLAlchemy models."""
+    metadata = MetaData(
+        naming_convention={
+            "pk": "pk_%(table_name)s",
+            "fk": "fk_%(table_name)s_%(column_0_name)s",
+            "ck": "ck_%(table_name)s_%(constraint_name)s",
+            "uq": "uq_%(table_name)s_%(column_0_N_name)s",
+            "ix": "ix_%(table_name)s_%(column_0_N_name)s",
+        }
+    )
 
 
 @lru_cache

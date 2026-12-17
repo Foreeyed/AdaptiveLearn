@@ -14,7 +14,7 @@
 
 ## Стек и границы
 
-- Backend: Python, FastAPI, SQLAlchemy 2.0, Alembic, PostgreSQL 16+, Pydantic, JWT, Pytest.
+- Backend: Python, FastAPI, SQLAlchemy 2.x, Alembic, PostgreSQL 16+, Pydantic, JWT, Pytest.
 - Frontend: React, TypeScript, Vite, Tailwind, shadcn/ui, React Router, TanStack Query, React Hook Form, Zod, Axios, Recharts.
 - Infrastructure: Docker Compose, Nginx.
 - Архитектура: модульный монолит, REST API JSON, одна PostgreSQL БД.

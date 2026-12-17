@@ -2,18 +2,18 @@
 
 Система адаптивного обучения: анализ знаний студента, выявление пробелов и
 индивидуальная образовательная траектория. Проект разрабатывается этапами;
-текущее состояние — **Bootstrap 1.2**.
+текущее состояние — **этап 2.1, основа БД**.
 
 В этапе 1.3 подготовлены [проект БД](adaptive_learning_claude_docs/DATABASE_DESIGN.md),
 [словарь данных](adaptive_learning_claude_docs/erd/DICTIONARY.md) и
 [ER-диаграмма](adaptive_learning_claude_docs/erd/overview.svg).
-Схема согласована. В ней 35 таблиц, 311 столбцов и 57 внешних ключей. Модели и миграции пока отсутствуют.
+Схема согласована. В ней 35 таблиц, 311 столбцов и 57 внешних ключей. Первая ревизия `0001_access` описывает 7 таблиц доступа, профилей и аудита.
 
 ## Стек
 
 | Слой | Технологии |
 | --- | --- |
-| Backend | Python 3.12, FastAPI, Pydantic Settings |
+| Backend | Python 3.12, FastAPI, Pydantic Settings, SQLAlchemy 2.x, Alembic |
 | Frontend | React, TypeScript, Vite, Axios |
 | Database | PostgreSQL 16 |
 | Infrastructure | Docker Compose, Nginx |
@@ -34,7 +34,10 @@
 │   │   ├── core/database.py             # SQLAlchemy engine/session/Base
 │   │   ├── core/exceptions.py           # единый формат ошибок
 │   │   ├── core/logging.py              # JSON-логи с редакцией секретов
+│   │   ├── models/                      # users, auth, audit
 │   │   └── main.py                      # точка входа FastAPI
+│   ├── alembic.ini
+│   ├── migrations/                      # env.py и версионные ревизии
 │   ├── tests/
 │   ├── logging.json                     # конфигурация логов Uvicorn
 │   ├── Dockerfile
@@ -52,6 +55,8 @@
 │   └── vite.config.ts
 ├── nginx/nginx.conf                     # маршрутизация единого origin
 ├── adaptive_learning_claude_docs/       # проектная документация
+├── scripts/test-db.sh                  # проверка в одноразовой PostgreSQL
+├── docker-compose.test.yml              # отдельный Compose-проект
 ├── docker-compose.yml
 ├── .env.example
 └── README.md
@@ -145,6 +150,38 @@ cd backend
 pytest
 ```
 
+## Миграции и интеграционные тесты
+
+При обычном запуске приложение не применяет миграции. Проверка `/ready`
+выполняет `SELECT 1` и не проверяет версию схемы. Для тестирования из корня
+репозитория нужны Docker Compose v2, POSIX shell и OpenSSL.
+
+```bash
+./scripts/test-db.sh
+```
+
+Скрипт использует отдельный Compose-файл, случайное имя проекта, временный
+пароль и PostgreSQL 16 в tmpfs. Порт БД не публикуется. Скрипт не загружает
+корневой `.env` и не подключает тома обычного стека. Он выполняет миграции
+из рабочего образа backend, сверяет схему, откатывает её до base, проверяет
+отсутствие прикладных таблиц, повторяет upgrade и проверяет сохранность
+записи при повторном запуске. Затем запускает все backend-тесты в отдельном
+образе. После выхода тестовые контейнеры и сеть убираются. Обычный локальный
+`pytest` пропускает интеграционные проверки без явного тестового окружения.
+
+Просмотр ревизий и SQL без соединения с БД из каталога backend:
+
+```bash
+python -m alembic heads
+python -m alembic upgrade head --sql
+```
+
+Для подключения Alembic требуется отдельная переменная процесса
+`ALEMBIC_DATABASE_URL` с адресом `postgresql+psycopg`. Скрипт сам задаёт
+её для временного сервиса. Подстановки из `DATABASE_URL` и `POSTGRES_*`
+нет. Не переносите команду отката в рабочую БД — downgrade первой ревизии
+удаляет все семь таблиц с данными.
+
 ## Конфигурация
 
 Все настройки передаются через переменные окружения; шаблон — `.env.example`.
@@ -170,8 +207,7 @@ pytest
 
 ## Границы текущего этапа
 
-Реализованы инфраструктура, health/readiness endpoints, базовая настройка
-SQLAlchemy, структурированные JSON-логи, основа CSRF-защиты и стартовая
-страница. Авторизация, бизнес-логика, таблицы БД, Alembic-миграции, backup и
-остальные модули появятся на следующих этапах согласно проектной документации
-в `adaptive_learning_claude_docs/`. Результаты проверок и открытые вопросы см. в [HANDOFF.md](HANDOFF.md).
+Реализованы инфраструктура, health/readiness, ORM первой группы,
+Alembic, JSON-логи, основа CSRF-защиты и стартовая страница.
+Маршруты авторизации, управление ролями, учебная логика и backup
+остаются для следующих этапов. См. [HANDOFF.md](HANDOFF.md).
