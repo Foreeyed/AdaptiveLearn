@@ -9,7 +9,7 @@ Tablet: сворачиваемая sidebar.
 Mobile: drawer, адаптированные карточки и таблицы.
 
 ## Экраны
-Public: login, register, email verification, password reset, 403, 404.
+Public: login, register, email verification, resend verification, teacher password setup, password reset, 403, 404.
 Common: profile, notifications.
 Student: dashboard, courses, course overview, diagnostic, trajectory, topic study, tasks, tests, final exam, analytics, history.
 Teacher: dashboard, courses, students, curriculum, materials, question bank, tasks, submissions review, individual plans, analytics, settings.
@@ -36,10 +36,10 @@ Admin разделы: dashboard, users, teachers, courses, access, audit logs, b
 
 ## State/auth
 TanStack Query — server state; React state — UI; React Hook Form + Zod — формы. Redux/Zustand не добавлять без причины.
-Access Token — только в памяти; Refresh Token — HttpOnly Cookie. Single-flight refresh и один повтор запроса. Backend всё равно проверяет права. Cookie/CSRF/credentials должны быть настроены согласованно.
+Access Token — только в памяти; Refresh Token — HttpOnly Cookie. Общий refresh и один повтор после успеха только при 401 защищённого Bearer-запроса до выполнения действия. При 401 на входе показать общую ошибку и предложить повторную отправку письма. После подтверждения адреса или установки пароля перейти ко входу. См. [контракт](AUTH_API.md). Backend всё равно проверяет права. Cookie/CSRF/credentials должны быть настроены согласованно.
 
 ## Errors
-Единые loading/empty/success/error/offline состояния. 400 validation, 401 refresh, 403 forbidden, 404 not found, 409 conflict, 422 field errors, 429 rate limit, 500 generic. Не показывать traceback/SQL.
+Единые loading/empty/success/error/offline состояния. 400 invalid action or confirmation, 401 unauthorized, 403 forbidden, 404 not found, 409 conflict, 422 field errors, 429 rate limit, 500 generic. Не показывать traceback/SQL.
 
 ## Components
 Переиспользуемые Button, Input, Select, Dialog, Drawer, Card, Table, Badge, Toast, EmptyState, LoadingState, ErrorState, Pagination, ConfirmDialog. Использовать shadcn/ui/Tailwind.

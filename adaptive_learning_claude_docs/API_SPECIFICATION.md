@@ -14,16 +14,16 @@ Base `/api/v1`; JSON; UUID; Pydantic schemas; единый формат ошиб
 
 ## Auth
 
-Этап 2.2.1 — [проект контрактов](AUTH_API.md) и [OpenAPI 3.1](auth.openapi.yaml). Вопросы Q1–Q11 обсуждаются по очереди. До согласования исходные требования ниже остаются в силе. Маршруты проекта пока не реализованы.
+Этап 2.2.1 — [согласованные контракты](AUTH_API.md) и [OpenAPI 3.1](auth.openapi.yaml). Решения Q1–Q11 утверждены. Маршруты авторизации пока не реализованы.
 
-`POST /auth/register`, `/auth/verify-email`, `/auth/resend-verification`, `/auth/login`, `/auth/refresh`, `/auth/logout`, `/auth/logout-all`, `/auth/password/forgot`, `/auth/password/verify`, `/auth/password/reset`.
-Публичная регистрация создаёт только student. До подтверждения Email учебные действия запрещены. Reset code одноразовый, 10 минут, 5 попыток, resend не чаще 1 раза/мин; не раскрывать существование Email; после смены пароля отозвать все refresh sessions.
+`GET /auth/csrf`, `POST /auth/set-password`, `POST /auth/register`, `/auth/verify-email`, `/auth/resend-verification`, `/auth/login`, `/auth/refresh`, `/auth/logout`, `/auth/logout-all`, `/auth/password/forgot`, `/auth/password/verify`, `/auth/password/reset`.
+Публичная регистрация создаёт только student. До подтверждения email вход запрещён. Для всех изменений обязательны Origin и CSRF. Reset code одноразовый, 10 минут, 5 попыток, resend не чаще 1 раза/мин; не раскрывать существование Email; после смены пароля отозвать все refresh sessions.
 
 ## Users
 `GET /users/me`, `PATCH /users/me`, `PATCH /users/me/password`, `POST /users/me/avatar`, `DELETE /users/me/avatar`, `GET /users/me/sessions`, `DELETE /users/me/sessions/{sessionId}`.
 
 ## Admin
-`GET /admin/users`, `POST /admin/users`, `GET /admin/users/{userId}`, `PATCH /admin/users/{userId}`, `POST /admin/users/{userId}/block`, `POST /admin/users/{userId}/unblock`, `PATCH /admin/users/{userId}/role`, `GET /admin/teachers`, `GET /admin/courses`, `GET /admin/statistics`, `GET /admin/audit-logs`, `GET /admin/audit-logs/{logId}`.
+`GET /admin/users`, `POST /admin/users` (только teacher), `POST /admin/users/{userId}/resend-invitation`, `GET /admin/users/{userId}`, `PATCH /admin/users/{userId}`, `POST /admin/users/{userId}/block`, `POST /admin/users/{userId}/unblock`, `PATCH /admin/users/{userId}/role`, `GET /admin/teachers`, `GET /admin/courses`, `GET /admin/statistics`, `GET /admin/audit-logs`, `GET /admin/audit-logs/{logId}`.
 
 ## Courses/enrollments
 `POST /courses`, `GET /courses`, `GET /courses/{courseId}`, `PATCH /courses/{courseId}`, `PATCH /courses/{courseId}/status`, `GET /courses/{courseId}/students`, `GET /courses/{courseId}/statistics`, `POST /courses/{courseId}/archive`.

@@ -17,7 +17,7 @@ API routes → Services → Repositories → SQLAlchemy Models. Pydantic Schemas
 `app/` (router/providers/layouts), `pages/` (auth/student/teacher/admin/common), `features/` (authentication/courses/curriculum/materials/questions/tests/tasks/learning-plans/analytics/notifications/profile), `entities/` (user/course/topic/question/learning-plan), `shared/` (api/ui/hooks/lib/types/utils).
 
 ## Состояние и API
-REST JSON под `/api/v1`. Axios — единый HTTP-клиент; TanStack Query — серверное состояние; React state — локальное UI-состояние; React Hook Form + Zod — формы. Frontend не рассчитывает оценки, mastery или readiness. При 401 — single-flight refresh и один повтор запроса, без бесконечного цикла.
+REST JSON под `/api/v1`. Axios — единый HTTP-клиент; TanStack Query — серверное состояние; React state — локальное UI-состояние; React Hook Form + Zod — формы. Frontend не рассчитывает оценки, mastery или readiness. Только при 401 защищённого Bearer-запроса до выполнения действия — общий refresh и один повтор после успеха. Для публичных запросов и самого refresh это правило не применяется. Гонка вкладок описана в [контракте](AUTH_API.md).
 
 Access Token хранить только в памяти. Refresh Token — HttpOnly Cookie. Не использовать localStorage/sessionStorage. Cookie Secure в production, корректные SameSite, credentials и CSRF-защита.
 

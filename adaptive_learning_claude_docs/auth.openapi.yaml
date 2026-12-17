@@ -1,9 +1,9 @@
 openapi: 3.1.0
 info:
   title: AdaptiveLearn · авторизация
-  version: 0.1.0-draft
-  description: Проект этапа 2.2.1, не реализован. Варианты Q1–Q11 обсуждаются в AUTH_API.md. x-access задаёт право,
-    x-open-questions — связанные вопросы. Для всех изменений обязательны Origin и CSRF. Для logout refresh cookie
+  version: 1.0.0
+  description: Контракт этапа 2.2.1 согласован, реализация отсутствует. Решения Q1–Q11 приведены в AUTH_API.md. x-access задаёт право,
+    x-decisions — связанные решения. Для всех изменений обязательны Origin и CSRF. Для logout refresh cookie
     необязательна.
 servers:
 - url: /api/v1
@@ -32,7 +32,7 @@ paths:
         '503':
           $ref: '#/components/responses/Error503'
       x-access: public
-      x-open-questions:
+      x-decisions:
       - Q5
   /auth/register:
     post:
@@ -64,7 +64,7 @@ paths:
         '503':
           $ref: '#/components/responses/Error503'
       x-access: public
-      x-open-questions:
+      x-decisions:
       - Q2
       - Q3
       - Q4
@@ -104,7 +104,7 @@ paths:
         '503':
           $ref: '#/components/responses/Error503'
       x-access: public
-      x-open-questions:
+      x-decisions:
       - Q3
       parameters:
       - $ref: '#/components/parameters/Origin'
@@ -144,7 +144,7 @@ paths:
         '503':
           $ref: '#/components/responses/Error503'
       x-access: public
-      x-open-questions:
+      x-decisions:
       - Q3
       - Q4
       parameters:
@@ -183,7 +183,7 @@ paths:
         '503':
           $ref: '#/components/responses/Error503'
       x-access: public
-      x-open-questions:
+      x-decisions:
       - Q2
       - Q3
       - Q10
@@ -201,6 +201,7 @@ paths:
       - auth
       operationId: login
       summary: Войти
+      description: Только активный аккаунт с паролем и подтверждённым email. Для всех отказов по учётным данным и состоянию аккаунта одинаковый 401.
       security:
       - CsrfCookie: []
         CsrfHeader: []
@@ -233,7 +234,7 @@ paths:
         '503':
           $ref: '#/components/responses/Error503'
       x-access: public
-      x-open-questions:
+      x-decisions:
       - Q1
       - Q5
       - Q6
@@ -252,6 +253,7 @@ paths:
       - auth
       operationId: rotateSession
       summary: Обновить сессию
+      description: Семейство действует 7 дней от входа. Повтор старого поколения в течение 5 секунд даёт 409 без Set-Cookie, позже отзывает семейство и даёт 401.
       security:
       - Refresh: []
         CsrfCookie: []
@@ -284,7 +286,7 @@ paths:
         '503':
           $ref: '#/components/responses/Error503'
       x-access: refresh
-      x-open-questions:
+      x-decisions:
       - Q6
       - Q7
       parameters:
@@ -317,7 +319,7 @@ paths:
         '503':
           $ref: '#/components/responses/Error503'
       x-access: public
-      x-open-questions:
+      x-decisions:
       - Q7
       parameters:
       - $ref: '#/components/parameters/Origin'
@@ -358,7 +360,7 @@ paths:
         '503':
           $ref: '#/components/responses/Error503'
       x-access: user
-      x-open-questions:
+      x-decisions:
       - Q7
       parameters:
       - $ref: '#/components/parameters/Origin'
@@ -392,7 +394,7 @@ paths:
         '503':
           $ref: '#/components/responses/Error503'
       x-access: public
-      x-open-questions:
+      x-decisions:
       - Q4
       - Q8
       parameters:
@@ -435,7 +437,7 @@ paths:
         '503':
           $ref: '#/components/responses/Error503'
       x-access: public
-      x-open-questions:
+      x-decisions:
       - Q8
       parameters:
       - $ref: '#/components/parameters/Origin'
@@ -473,7 +475,7 @@ paths:
         '503':
           $ref: '#/components/responses/Error503'
       x-access: public
-      x-open-questions:
+      x-decisions:
       - Q2
       - Q7
       - Q8
@@ -514,7 +516,7 @@ paths:
         '503':
           $ref: '#/components/responses/Error503'
       x-access: user
-      x-open-questions:
+      x-decisions:
       - Q1
   /users/me/password:
     patch:
@@ -547,7 +549,7 @@ paths:
         '503':
           $ref: '#/components/responses/Error503'
       x-access: user
-      x-open-questions:
+      x-decisions:
       - Q2
       - Q7
       parameters:
@@ -589,7 +591,7 @@ paths:
         '503':
           $ref: '#/components/responses/Error503'
       x-access: user
-      x-open-questions:
+      x-decisions:
       - Q9
       parameters:
       - $ref: '#/components/parameters/Page'
@@ -625,7 +627,7 @@ paths:
         '503':
           $ref: '#/components/responses/Error503'
       x-access: user
-      x-open-questions:
+      x-decisions:
       - Q7
       - Q9
       parameters:
@@ -666,7 +668,7 @@ paths:
         '503':
           $ref: '#/components/responses/Error503'
       x-access: admin
-      x-open-questions:
+      x-decisions:
       - Q10
       - Q11
       parameters:
@@ -711,7 +713,7 @@ paths:
         '503':
           $ref: '#/components/responses/Error503'
       x-access: admin
-      x-open-questions:
+      x-decisions:
       - Q10
       parameters:
       - $ref: '#/components/parameters/Origin'
@@ -755,13 +757,13 @@ paths:
         '503':
           $ref: '#/components/responses/Error503'
       x-access: admin
-      x-open-questions:
+      x-decisions:
       - Q11
       parameters:
       - $ref: '#/components/parameters/Origin'
       - $ref: '#/components/parameters/UserId'
       description: Только действующий администратор. Вернуть текущее состояние. Повторный запрос на то же состояние
-        идемпотентен.
+        идемпотентен. При попытке заблокировать себя или последнего активного администратора вернуть 409.
   /admin/users/{userId}/unblock:
     post:
       tags:
@@ -799,7 +801,7 @@ paths:
         '503':
           $ref: '#/components/responses/Error503'
       x-access: admin
-      x-open-questions:
+      x-decisions:
       - Q11
       parameters:
       - $ref: '#/components/parameters/Origin'
@@ -843,7 +845,7 @@ paths:
         '503':
           $ref: '#/components/responses/Error503'
       x-access: admin
-      x-open-questions:
+      x-decisions:
       - Q11
       parameters:
       - $ref: '#/components/parameters/Origin'
@@ -854,7 +856,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/RoleChange'
-      description: Только действующий администратор. Вернуть актуальную роль, отозвать сессии при смене.
+      description: Только действующий администратор. Вернуть актуальную роль, отозвать сессии при смене. Вернуть 409 при смене своей роли, наличии незавершённых обязанностей или понижении последнего активного администратора.
 components:
   securitySchemes:
     Bearer:
@@ -945,7 +947,7 @@ components:
       minLength: 15
       maxLength: 128
       writeOnly: true
-      description: Проект Q2. Проверяет сервер.
+      description: По Q2 сервер сохраняет пробелы, допускает Unicode и отклоняет распространённые пароли. Сочетание разных классов символов не обязательно.
     Role:
       type: string
       enum:
