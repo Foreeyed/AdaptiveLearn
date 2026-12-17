@@ -1,0 +1,104 @@
+.access {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: clamp(16px, 5vw, 64px);
+  background: #eff5f4;
+  color: #172f39;
+}
+.access-card {
+  width: min(940px, 100%);
+  display: grid;
+  grid-template-columns: 42% minmax(0, 1fr);
+  min-height: 596px;
+  background: white;
+  border-radius: 24px;
+  box-shadow: 0 15px 64px -32px #194a4b52;
+  overflow: hidden;
+}
+.identity {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-start;
+  background: #123942;
+  color: white;
+  padding: 44px 36px;
+}
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -.7px;
+  text-decoration: none;
+}
+.wordmark svg { color: #94ebca; }
+.book { width: 100%; }
+.identity span { color: #c1e1dc; font-size: 15px; }
+.access-panel {
+  align-self: center;
+  padding: 52px clamp(36px, 6vw, 76px);
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.access-panel h1 { margin: 0; font-size: clamp(26px, 3vw, 34px); line-height: 1.16; letter-spacing: -.04em; }
+.access-panel p { margin: 10px 0 26px; font-size: 15px; color: #526671; }
+.access-panel [role="alert"] { color: #a52629; margin: 8px 0; }
+.access-panel [role="status"] { color: #086654; }
+.access form, .access fieldset { display: grid; gap: 18px; border: 0; padding: 0; margin: 24px 0 0; min-width: 0; }
+.access label { display: grid; gap: 6px; font-size: 14px; font-weight: 600; min-width: 0; }
+.access input, .access select {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: 48px;
+  background: white;
+  padding: 10px 13px;
+  font: 400 16px var(--font);
+  border: 1px solid #c8d4d7;
+  border-radius: 9px;
+  color: inherit;
+}
+.access input::placeholder { color: #75848d; }
+.access :focus-visible { outline: 3px solid #59bdac; outline-offset: 2px; }
+.access button {
+  font: 600 14px/1.5 var(--font);
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  color: #066a5b;
+  padding: 4px 0;
+}
+.access button:hover { text-decoration: underline; }
+.access button:disabled { opacity: .6; cursor: wait; }
+.access .primary { display: block; width: 100%; padding: 13px; font-size: 16px; border-radius: 10px; background: #096f60; color: #fff; }
+.access .primary:hover { background: #075749; text-decoration: none; }
+.secret { position: relative; }
+.secret button { position: absolute; inset: 0 0 0 auto; display: grid; place-items: center; width: 46px; color: #516971; }
+.secret input { padding-right: 46px; }
+.access .forgot { justify-self: end; margin-top: -12px; }
+.alternative { margin-top: 24px; text-align: center; font-size: 14px; color: #526671; }
+.alternative button + button { margin-left: 14px; }
+.two-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.access small { font-size: 13px; font-weight: 400; color: #526671; }
+.profile fieldset { gap: 0; }
+.profile summary { cursor: pointer; font-weight: 600; padding-block: 14px; }
+.profile details { border-top: 1px solid #dfe7e9; min-width: 0; }
+.profile details[open] { padding-bottom: 16px; }
+.profile form { margin-top: 4px; }
+.device { display: grid; justify-items: start; gap: 6px; padding: 8px 0; margin-bottom: 8px; }
+.profile fieldset > .primary { margin-top: 16px; }
+@media (max-width: 750px) {
+  .access { padding: 16px; }
+  .access-card { max-width: 498px; min-height: 0; display: block; border-radius: 18px; }
+  .identity { padding: 22px 24px; }
+  .identity span, .book { display: none; }
+  .access-panel { padding: 32px 24px; }
+}
+@media (max-width: 400px) {
+  .access { padding: 8px; }
+  .two-fields { grid-template-columns: 1fr; }
+  .access-panel { padding-inline: 18px; }
+}

@@ -2,7 +2,7 @@ openapi: 3.1.0
 info:
   title: AdaptiveLearn · авторизация
   version: 1.0.0
-  description: Контракт этапа 2.2.1 согласован, реализация отсутствует. Решения Q1–Q11 приведены в AUTH_API.md. x-access задаёт право,
+  description: Контракт этапа 2.2.1 реализован в этапе 2. Решения Q1–Q11 приведены в AUTH_API.md. x-access задаёт право,
     x-decisions — связанные решения. Для всех изменений обязательны Origin и CSRF. Для logout refresh cookie
     необязательна.
 servers:

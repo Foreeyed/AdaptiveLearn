@@ -14,7 +14,7 @@ Base `/api/v1`; JSON; UUID; Pydantic schemas; единый формат ошиб
 
 ## Auth
 
-Этап 2.2.1 — [согласованные контракты](AUTH_API.md) и [OpenAPI 3.1](auth.openapi.yaml). Решения Q1–Q11 утверждены. Маршруты авторизации пока не реализованы.
+Этап 2.2.1 — [согласованные контракты](AUTH_API.md) и [OpenAPI 3.1](auth.openapi.yaml). Решения Q1–Q11 утверждены. Все 21 операция контракта авторизации подключены в этапе 2. Остальные маршруты этого документа описывают дальнейшие этапы.
 
 `GET /auth/csrf`, `POST /auth/set-password`, `POST /auth/register`, `/auth/verify-email`, `/auth/resend-verification`, `/auth/login`, `/auth/refresh`, `/auth/logout`, `/auth/logout-all`, `/auth/password/forgot`, `/auth/password/verify`, `/auth/password/reset`.
 Публичная регистрация создаёт только student. До подтверждения email вход запрещён. Для всех изменений обязательны Origin и CSRF. Reset code одноразовый, 10 минут, 5 попыток, resend не чаще 1 раза/мин; не раскрывать существование Email; после смены пароля отозвать все refresh sessions.

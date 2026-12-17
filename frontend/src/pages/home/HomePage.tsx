@@ -95,7 +95,7 @@ export function HomePage() {
           <span className="brand__mark">AL</span>
           <span className="brand__name">AdaptiveLearn</span>
         </a>
-        <span className="stage-badge">Bootstrap 1.2</span>
+        <span className="stage-badge">Состояние сервисов</span>
       </header>
 
       <main className="hero">
@@ -107,7 +107,7 @@ export function HomePage() {
             которая подстраивается под студента
           </h1>
           <p className="lead">
-            Базовый каркас проекта запущен. Авторизация, учебные материалы,
+            На главной странице доступны вход и регистрация. Учебные материалы,
             тестирование и аналитика появятся на следующих этапах.
           </p>
 

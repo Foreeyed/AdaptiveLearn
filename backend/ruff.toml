@@ -1,0 +1,2 @@
+# Resolve app imports consistently from the repository root and backend.
+src = ["."]

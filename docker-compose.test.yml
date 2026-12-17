@@ -28,6 +28,8 @@ services:
       disable: true
     command: ["python", "-m", "alembic", "current"]
   tests:
+    volumes:
+      - ./adaptive_learning_claude_docs/auth.openapi.yaml:/adaptive_learning_claude_docs/auth.openapi.yaml:ro
     build:
       context: ./backend
       target: test
