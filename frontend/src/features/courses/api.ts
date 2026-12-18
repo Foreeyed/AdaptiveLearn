@@ -53,7 +53,11 @@ export function failure(e: unknown): string {
   if (error?.details?.[0]?.field === 'activation') {
     return error.details.map((d: { message: string }) => d.message).join('\n')
   }
-  if (e.response?.status === 422) return 'Проверьте обязательные поля, дату и допустимые значения.'
+  if (e.response?.status === 413) return 'Файл слишком большой. Лимит CSV — 5 МБ.'
+  if (e.response?.status === 422) {
+    if (error?.message && !error.details?.length) return error.message
+    return 'Проверьте обязательные поля, дату и допустимые значения.'
+  }
   if (e.response?.status === 409 && error?.message === 'Конфликт данных')
     return 'Состояние изменилось. Обновите страницу.'
   if ([400, 409].includes(e.response?.status ?? 0) && error?.message) return error.message

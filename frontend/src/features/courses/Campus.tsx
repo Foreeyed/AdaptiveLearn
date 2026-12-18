@@ -1,6 +1,6 @@
 import { History, TestPage } from './Tests'
 import { Reviews } from './Work'
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import {
   BrowserRouter,
   Link,
@@ -20,6 +20,8 @@ import { Pending, TitleFields, useAction } from './shared'
 import { Curriculum } from './Curriculum'
 import { Invitations, Students, Transfers } from './People'
 import './campus.css'
+
+const Bank = lazy(() => import('./Bank'))
 
 type Props = { user: Account; leave: () => void }
 const names = { teacher: 'Преподаватель', student: 'Студент', admin: 'Администратор' }
@@ -286,13 +288,18 @@ function Details({ teacher, home }: { teacher: boolean; home: string }) {
       {teacher && (
         <nav className="tabs">
           <NavLink to={home + '/' + id + '/curriculum'}>Программа</NavLink>
+          <NavLink to={home + '/' + id + '/bank'}>Банк и тесты</NavLink>
           <NavLink to={home + '/' + id + '/students'}>Студенты</NavLink>
           <NavLink to={home + '/' + id + '/codes'}>Коды</NavLink>
           <NavLink to={home + '/' + id + '/reviews'}>Работы</NavLink>
           {writable && <NavLink to={home + '/' + id + '/settings'}>Настройки</NavLink>}
         </nav>
       )}
-      {tab === 'settings' && writable ? (
+      {tab === 'bank' && teacher ? (
+        <Suspense fallback={<p role="status">Загружаем банк…</p>}>
+          <Bank path={path} editable={writable && row.status !== 'active'} />
+        </Suspense>
+      ) : tab === 'settings' && writable ? (
         <Lifecycle course={row} />
       ) : tab === 'reviews' && teacher ? (
         <Reviews path={path} active={row.status === 'active'} />

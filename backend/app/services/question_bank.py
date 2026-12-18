@@ -55,7 +55,7 @@ def listing(db, user, topic_id, params):
     return page
 
 
-def _check(kind, options):
+def check_options(kind, options):
     correct = sum(option["is_correct"] for option in options)
     if len(options) < 2 or (kind == "single_choice" and correct != 1) or (
         kind == "multiple_choice" and correct < 2
@@ -75,7 +75,7 @@ def create(db, user, topic_id, data):
     course, _ = curriculum.get(db, user, topic_id, True)
     fields = data.model_dump()
     options = fields.pop("options")
-    _check(fields["question_type"], options)
+    check_options(fields["question_type"], options)
     question = Question(topic_id=topic_id, **fields)
     db.add(question)
     db.flush()
@@ -99,7 +99,7 @@ def edit(db, user, question_id, data):
         for option in current
     ]
     new_options = fields.pop("options", old_options)
-    _check(fields.get("question_type", question.question_type), new_options)
+    check_options(fields.get("question_type", question.question_type), new_options)
     changes = {key: value for key, value in fields.items() if getattr(question, key) != value}
     old = {key: getattr(question, key) for key in changes}
     if new_options != old_options:

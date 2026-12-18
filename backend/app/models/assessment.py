@@ -13,6 +13,7 @@ from sqlalchemy import (
     text,
     true,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.database import Base
@@ -107,3 +108,21 @@ class TestTopicConfig(Base):
     topic_id: Mapped[UUID]
     single_choice_count: Mapped[int]
     multiple_choice_count: Mapped[int]
+
+
+class CsvPreview(Entity, Base):
+    __tablename__ = "csv_import_previews"
+    __table_args__ = (
+        Index(None, "course_id", "author_id"),
+        Index(None, "expires_at"),
+        CheckConstraint(
+            "expires_at > created_at AND (consumed_at IS NULL OR (consumed_at >= created_at AND consumed_at < expires_at))",
+            name="lifetime",
+        ),
+    )
+    course_id: Mapped[UUID] = mapped_column(reference("courses"))
+    author_id: Mapped[UUID] = mapped_column(reference("users"))
+    token_hash: Mapped[bytes] = mapped_column(unique=True)
+    preview: Mapped[dict] = mapped_column(JSONB)
+    expires_at: Mapped[Timestamp]
+    consumed_at: Mapped[Timestamp | None]

@@ -1,7 +1,7 @@
 import { Start } from './Tests'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import Markdown from 'react-markdown'
+import { StudyText } from './StudyText'
 import { isAxiosError } from 'axios'
 import { authorized } from '../auth/session'
 import { collect, moved } from './api'
@@ -278,25 +278,7 @@ function Collection({ path, task, teacher, editable }: Access & { path: string; 
                       {tiers[row.tier]}
                       {'task_type' in row && ' · ' + kinds[row.task_type]}
                     </small>
-                    <div className="markdown">
-                      <Markdown
-                        skipHtml
-                        disallowedElements={['img']}
-                        urlTransform={(url) => (/^https?:\/\//i.test(url) ? url : '')}
-                        components={{
-                          a: ({ href, children }) =>
-                            href ? (
-                              <a href={href} target="_blank" rel="noopener noreferrer">
-                                {children}
-                              </a>
-                            ) : (
-                              <>{children}</>
-                            ),
-                        }}
-                      >
-                        {'content' in row ? row.content : row.description}
-                      </Markdown>
-                    </div>
+                    <StudyText>{'content' in row ? row.content : row.description}</StudyText>
                     {'links' in row ? (
                       <>
                         <Links row={row} editable={editable} base={base} />

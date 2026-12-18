@@ -1,3 +1,4 @@
+import { StudyText } from './StudyText'
 import { useState, useEffect } from 'react'
 import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query'
 import { Link, useNavigate, useParams } from 'react-router-dom'
@@ -236,7 +237,7 @@ export function TestPage() {
             <small>
               Вопрос {i + 1} из {row.questions.length} · {single ? 'Один ответ' : 'Несколько ответов'}
             </small>
-            <h2>{q.question_text}</h2>
+            <StudyText>{q.question_text}</StudyText>
             {q.options.map((o) => (
               <label className="tick" key={o.id}>
                 <input
@@ -255,7 +256,7 @@ export function TestPage() {
                     )
                   }
                 />
-                {o.option_text}
+                <StudyText>{o.option_text}</StudyText>
                 {q.correct_option_ids?.includes(o.id) && ' ✓ Верный вариант'}
               </label>
             ))}
@@ -267,9 +268,10 @@ export function TestPage() {
               </div>
             )}
             {q.is_correct !== undefined && (
-              <p>
-                {q.is_correct ? 'Верно.' : 'Неверно.'} {q.explanation}
-              </p>
+              <div>
+                <b>{q.is_correct ? 'Верно.' : 'Неверно.'}</b>
+                {q.explanation && <StudyText>{q.explanation}</StudyText>}
+              </div>
             )}
           </section>
         )

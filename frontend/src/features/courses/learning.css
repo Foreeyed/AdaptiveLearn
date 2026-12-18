@@ -55,3 +55,5 @@
   color: var(--green);
   text-decoration: underline;
 }
+.workspace .markdown > :last-child { margin-bottom: 0; }
+.workspace .markdown a { color: var(--green); text-decoration: underline; }

@@ -1,6 +1,12 @@
 """Import every domain here so Alembic sees all mapped tables."""
 
-from app.models.assessment import Question, QuestionOption, TestConfig, TestTopicConfig
+from app.models.assessment import (
+    CsvPreview,
+    Question,
+    QuestionOption,
+    TestConfig,
+    TestTopicConfig,
+)
 from app.models.attempts import Answer, Attempt, Snapshot, TopicResult
 from app.models.audit import AuditLog
 from app.models.auth import (
@@ -26,6 +32,7 @@ __all__ = [
     "Attempt",
     "AuditLog",
     "Course",
+    "CsvPreview",
     "EmailVerificationToken",
     "Enrollment",
     "Invitation",

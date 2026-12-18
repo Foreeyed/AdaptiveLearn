@@ -101,3 +101,7 @@
   .workspace .topic-label { min-width: 120px; }
   .workspace .line > div { max-width: 100%; }
 }
+.workspace .bank-option { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; }
+.workspace .bank-option .tick input { width: 18px; }
+.workspace .csv-preview { max-height: 24rem; overflow: auto; }
+.workspace .csv-preview p { padding: 6px 0; }
