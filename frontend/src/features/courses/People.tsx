@@ -1,10 +1,12 @@
+import Trajectory from './Trajectory'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { authorized } from '../auth/session'
 import { collect, labels, type Course, type Invite, type Member } from './api'
 import { Pending, useAction } from './shared'
 
-export function Students({ path, writable }: { path: string; writable: boolean }) {
+export function Students({ path, writable, active }: { path: string; writable: boolean; active: boolean }) {
+  const [selected, select] = useState('')
   const url = path + '/students'
   const list = useQuery({ queryKey: ['students', path], queryFn: () => collect<Member>(url) })
   const { busy, run, error } = useAction()
@@ -33,6 +35,9 @@ export function Students({ path, writable }: { path: string; writable: boolean }
                       : 'Возврат разрешён'}
               </small>
             </div>
+            {active && student.status === 'active' && (
+              <button onClick={() => select(selected === student.id ? '' : student.id)}>План студента</button>
+            )}
             {writable && (
               <button
                 disabled={busy}
@@ -46,6 +51,9 @@ export function Students({ path, writable }: { path: string; writable: boolean }
               >
                 {allow ? 'Разрешить возврат' : 'Отозвать доступ'}
               </button>
+            )}
+            {active && student.status === 'active' && selected === student.id && (
+              <Trajectory path={path} student={student.student_id} />
             )}
           </div>
         )

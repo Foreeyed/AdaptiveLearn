@@ -38,7 +38,10 @@ def digest(token: str) -> bytes:
 
 
 def lock_user(db: Session, user_id: UUID) -> User:
-    user = db.get(User, user_id, with_for_update=True, populate_existing=True)
+    # Serialize account changes while allowing FK checks from plan notifications.
+    user = db.get(
+        User, user_id, with_for_update={"key_share": True}, populate_existing=True
+    )
     if user is None:
         raise HTTPException(401)
     return user

@@ -6,8 +6,17 @@ from fastapi import HTTPException
 from sqlalchemy import func, select
 
 from app.core.database import get_session_factory
-from app.models import Answer, Attempt, Enrollment, Snapshot, Submission, TopicResult
+from app.models import (
+    Answer,
+    Attempt,
+    Course,
+    Enrollment,
+    Snapshot,
+    Submission,
+    TopicResult,
+)
 from app.models.common import utc_now
+from app.services.learning import after_attempt
 from app.services.scoring import grade, is_overdue
 
 
@@ -84,6 +93,7 @@ def finish(db, a, now, reason=None):
             )
         )
     db.flush()
+    after_attempt(db, a)
 
 
 def open_attempts(db, eid, reason=None):
@@ -120,12 +130,16 @@ def sweep():
     factory = get_session_factory()
     with factory() as db:
         candidates = db.execute(
-            select(Attempt.enrollment_id, Attempt.id)
+            select(Attempt.course_id, Attempt.enrollment_id, Attempt.id)
             .where(Attempt.status == "in_progress", Attempt.deadline_at < utc_now())
             .order_by(Attempt.deadline_at)
         ).all()
-    for eid, aid in candidates:
+    for cid, eid, aid in candidates:
         with factory.begin() as db:
+            if not db.get(
+                Course, cid, with_for_update={"read": True, "skip_locked": True}
+            ):
+                continue
             if not db.get(Enrollment, eid, with_for_update={"skip_locked": True}):
                 continue
             a = db.get(Attempt, aid, with_for_update={"skip_locked": True})

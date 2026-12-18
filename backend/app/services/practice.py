@@ -10,6 +10,7 @@ from app.models.common import utc_now
 from app.repositories.courses import paginate
 from app.services.content import columns, enrollment, item
 from app.services.courses import audit, find, require
+from app.services.learning import complete
 
 
 def versions():
@@ -122,6 +123,8 @@ def submit(db, user, data, tid=None, previous=None):
         **fields,
     )
     db.add(row)
+    if done:
+        complete(db, member, "task", tid)
     return version(db, row)
 
 
@@ -155,6 +158,7 @@ def review(db, user, sid, data):
     if data.review_status == "accepted":
         row.status = "completed"
         row.completed_at = utc_now()
+        complete(db, member, "task", task.id)
     else:
         row.status = "revision_requested"
     audit(db, user, row, "submission.review", new={"status": row.status})

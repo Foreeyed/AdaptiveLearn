@@ -105,3 +105,8 @@
 .workspace .bank-option .tick input { width: 18px; }
 .workspace .csv-preview { max-height: 24rem; overflow: auto; }
 .workspace .csv-preview p { padding: 6px 0; }
+.trajectory { width: 100%; min-width: 0; }
+.trajectory progress { width: 100%; accent-color: var(--green); height: 12px; }
+.trajectory .topic-label { width: 100%; }
+.trajectory .topic > p { margin: 8px 0; }
+.trajectory .topic-label:disabled { opacity: .8; }

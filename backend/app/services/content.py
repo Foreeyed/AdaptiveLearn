@@ -9,24 +9,30 @@ from app.models import (
     Enrollment,
     Link,
     Material,
-    Prerequisite,
     Reading,
     Task,
     TaskConfig,
 )
 from app.models.common import utc_now
-from app.repositories.courses import paginate
-from app.services import curriculum
+from app.repositories.courses import graph, paginate
+from app.services import curriculum, learning
+from app.services.assessment_results import open_attempts
 from app.services.courses import audit, bump, require
+from app.services.sessions import RecordedRefusal
 
 
 def scope(db, user, tid, write=False):
     course, topic = curriculum.get(db, user, tid, write)
-    if user.role == "student" and db.scalar(
-        select(Prerequisite.topic_id).filter_by(topic_id=tid).limit(1)
-    ):
-        # Replace with the mastery projection in stage 6.
-        raise HTTPException(403, "Сначала освойте предыдущие темы.")
+    if user.role == "student":
+        member = enrollment(db, course.id, user.id)
+        open_attempts(db, member.id)
+        trajectory = learning.sync_plan(db, course, member)
+        if trajectory:
+            locked = trajectory.blocked(tid)
+        else:
+            locked = learning.blockers(graph(db, course.id), {}, tid)
+        if locked:
+            raise RecordedRefusal(403, "Сначала освойте предыдущие темы.")
     return course, topic
 
 
@@ -224,4 +230,6 @@ def progress(db, user, uid, completed=None):
         row.is_completed = completed
         row.completed_at = utc_now() if completed else None
         db.flush()
+    if completed:
+        learning.complete(db, member, "material", uid)
     return row

@@ -71,6 +71,7 @@ def create_application() -> FastAPI:
                     "topics/",
                     "tasks/",
                     "tests/",
+                    "learning/",
                     "questions/",
                     "materials/",
                     "submissions/",

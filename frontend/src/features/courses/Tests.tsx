@@ -75,7 +75,7 @@ export function Start({ course, topic, task }: { course?: string; topic?: string
   )
 }
 
-export function History({ course }: { course: string }) {
+export function History({ course, diagnostic }: { course: string; diagnostic?: boolean }) {
   const [page, setPage] = useState(1)
   const query = useQuery({
     queryKey: ['history', course, page],
@@ -88,7 +88,7 @@ export function History({ course }: { course: string }) {
     <section className="sheet">
       <div className="line">
         <h2>Тестирование</h2>
-        <Start course={course} />
+        {diagnostic && <Start course={course} />}
       </div>
       {!query.data ? (
         <Pending query={query} />

@@ -25,10 +25,12 @@ from app.models.content import (
     TaskConfig,
 )
 from app.models.courses import Course, Enrollment, Invitation, Prerequisite, Topic
+from app.models.learning import Assignment, Notification, Plan, PlanItem, PlanLog
 from app.models.users import User, UserAvatar
 
 __all__ = [
     "Answer",
+    "Assignment",
     "Attempt",
     "AuditLog",
     "Course",
@@ -38,8 +40,12 @@ __all__ = [
     "Invitation",
     "Link",
     "Material",
+    "Notification",
     "OperationLimit",
     "PasswordResetCode",
+    "Plan",
+    "PlanItem",
+    "PlanLog",
     "Prerequisite",
     "Question",
     "QuestionOption",

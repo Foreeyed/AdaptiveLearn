@@ -20,7 +20,7 @@ from app.models import (
 )
 from app.models.common import utc_now
 from app.repositories.courses import paginate, topics
-from app.services import content, courses, question_bank
+from app.services import content, courses, learning, question_bank
 from app.services.assessment_results import finish, open_attempts, questions
 from app.services.scoring import is_overdue
 from app.services.sessions import RecordedRefusal
@@ -147,6 +147,14 @@ def start(db, user, kind, cid=None, tid=None, task_id=None):
     if not plan:
         raise RecordedRefusal(409, "Тест не настроен.")
     snapshots = draw(db, plan)
+    purpose = kind
+    if kind == "intermediate":
+        trajectory = learning.sync_plan(db, course, member)
+        if trajectory:
+            item = trajectory.items[tid]
+            if item.mastered_at:
+                purpose = "review"
+            trajectory.begin(item, user.id)
     last = db.scalar(select(func.max(Attempt.attempt_number)).filter_by(**context))
     now = utc_now()
     limit = cfg.time_limit_minutes
@@ -162,7 +170,7 @@ def start(db, user, kind, cid=None, tid=None, task_id=None):
         config_snapshot={
             "v": 1,
             "test_type": kind,
-            "purpose": kind,
+            "purpose": purpose,
             "topics": plan,
             "time_limit_minutes": limit,
             "mastery_threshold": str(course.mastery_threshold),
@@ -272,11 +280,12 @@ def listing(db, user, params, **filters):
     due = owned(user).where(
         Attempt.status == "in_progress", Attempt.deadline_at < utc_now()
     )
-    for eid in db.scalars(
-        due.with_only_columns(Attempt.enrollment_id)
+    for cid, eid in db.execute(
+        due.with_only_columns(Attempt.course_id, Attempt.enrollment_id)
         .distinct()
-        .order_by(Attempt.enrollment_id)
+        .order_by(Attempt.course_id, Attempt.enrollment_id)
     ):
+        db.get(Course, cid, with_for_update={"read": True})
         db.get(Enrollment, eid, with_for_update=True)
         open_attempts(db, eid)
     return paginate(

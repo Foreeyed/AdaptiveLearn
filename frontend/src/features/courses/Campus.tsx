@@ -1,4 +1,5 @@
-import { History, TestPage } from './Tests'
+import Trajectory from './Trajectory'
+import { TestPage } from './Tests'
 import { Reviews } from './Work'
 import { lazy, Suspense, useState } from 'react'
 import {
@@ -283,7 +284,6 @@ function Details({ teacher, home }: { teacher: boolean; home: string }) {
         <h1>{row.title}</h1>
         <span className={'chip ' + row.status}>{labels[row.status]}</span>
       </header>
-      {!teacher && <History course={row.id} />}
       {row.description && <p className="intro">{row.description}</p>}
       {teacher && (
         <nav className="tabs">
@@ -295,7 +295,9 @@ function Details({ teacher, home }: { teacher: boolean; home: string }) {
           {writable && <NavLink to={home + '/' + id + '/settings'}>Настройки</NavLink>}
         </nav>
       )}
-      {tab === 'bank' && teacher ? (
+      {!teacher ? (
+        <Trajectory path={path} />
+      ) : tab === 'bank' && teacher ? (
         <Suspense fallback={<p role="status">Загружаем банк…</p>}>
           <Bank path={path} editable={writable && row.status !== 'active'} />
         </Suspense>
@@ -304,7 +306,7 @@ function Details({ teacher, home }: { teacher: boolean; home: string }) {
       ) : tab === 'reviews' && teacher ? (
         <Reviews path={path} active={row.status === 'active'} />
       ) : tab === 'students' && teacher ? (
-        <Students path={path} writable={writable} />
+        <Students path={path} writable={writable} active={row.status === 'active'} />
       ) : tab === 'codes' && teacher ? (
         <Invitations path={path} active={row.status === 'active'} />
       ) : (
