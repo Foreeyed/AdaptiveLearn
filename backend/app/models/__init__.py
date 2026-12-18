@@ -8,6 +8,15 @@ from app.models.auth import (
     PasswordResetCode,
     RefreshSession,
 )
+from app.models.content import (
+    Link,
+    Material,
+    Reading,
+    Review,
+    Submission,
+    Task,
+    TaskConfig,
+)
 from app.models.courses import Course, Enrollment, Invitation, Prerequisite, Topic
 from app.models.users import User, UserAvatar
 
@@ -17,12 +26,19 @@ __all__ = [
     "EmailVerificationToken",
     "Enrollment",
     "Invitation",
+    "Link",
+    "Material",
     "OperationLimit",
     "PasswordResetCode",
     "Prerequisite",
     "Question",
     "QuestionOption",
+    "Reading",
     "RefreshSession",
+    "Review",
+    "Submission",
+    "Task",
+    "TaskConfig",
     "TestConfig",
     "TestTopicConfig",
     "Topic",

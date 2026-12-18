@@ -34,6 +34,8 @@ compose run --rm --no-deps migrations sh -ec '
 # Rolling back the course domain must preserve access data.
 test_sql "INSERT INTO audit_logs (id, created_at, action, entity_type)
           VALUES (gen_random_uuid(), now(), 'migration_probe', 'test')"
+compose run --rm --no-deps migrations python -m alembic downgrade 0004_assessment
+test "$(test_sql "SELECT count(*) FROM pg_tables WHERE schemaname='public' AND tablename <> 'alembic_version'")" = 16
 compose run --rm --no-deps migrations python -m alembic downgrade 0001_access
 test "$(test_sql "SELECT count(*) FROM audit_logs WHERE action = 'migration_probe'")" = 1
 test "$(test_sql "SELECT count(*) FROM pg_tables WHERE schemaname='public' AND tablename <> 'alembic_version'")" = 7
