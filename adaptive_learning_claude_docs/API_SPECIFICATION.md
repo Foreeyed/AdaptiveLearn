@@ -26,6 +26,7 @@ Base `/api/v1`; JSON; UUID; Pydantic schemas; единый формат ошиб
 `GET /admin/users`, `POST /admin/users` (только teacher), `POST /admin/users/{userId}/resend-invitation`, `GET /admin/users/{userId}`, `PATCH /admin/users/{userId}`, `POST /admin/users/{userId}/block`, `POST /admin/users/{userId}/unblock`, `PATCH /admin/users/{userId}/role`, `GET /admin/teachers`, `GET /admin/courses`, `GET /admin/statistics`, `GET /admin/audit-logs`, `GET /admin/audit-logs/{logId}`.
 
 ## Courses/enrollments
+[Контракт этапа 3](COURSES_API.md) уточняет права, тела запросов и ответов, передачу владения и коды.
 `POST /courses`, `GET /courses`, `GET /courses/{courseId}`, `PATCH /courses/{courseId}`, `PATCH /courses/{courseId}/status`, `GET /courses/{courseId}/students`, `GET /courses/{courseId}/statistics`, `POST /courses/{courseId}/archive`.
 Codes: `POST/GET /courses/{courseId}/invitation-codes`, `PATCH /courses/{courseId}/invitation-codes/{codeId}`, `POST /courses/{courseId}/invitation-codes/{codeId}/regenerate`.
 После выхода студент подключается по действующему коду. После отзыва преподавателем владелец курса сначала явно разрешает повторное подключение через изменение статуса студента. Разрешение не активирует запись само по себе. Восстановление расходует одно использование кода и сохраняет прогресс.
