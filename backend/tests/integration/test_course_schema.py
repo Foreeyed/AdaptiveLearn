@@ -1,28 +1,11 @@
-from uuid import uuid4
-
 import pytest
 from sqlalchemy.exc import IntegrityError
 
-from app.models import Course, Enrollment, Prerequisite, Topic, User
-from app.models.common import utc_now
+from app.models import Course, Enrollment, Prerequisite, Topic
 
 
-def person(db, role):
-    row = User(
-        email=f"{uuid4()}@example.com",
-        first_name="Иван",
-        last_name="Смирнов",
-        role=role,
-        password_hash="test",
-        email_verified_at=utc_now(),
-    )
-    db.add(row)
-    db.flush()
-    return row
-
-
-def test_course_constraints(db):
-    teacher = person(db, "teacher")
+def test_course_constraints(db, make_user):
+    teacher = make_user("teacher")
 
     def add(row):
         db.add(row)

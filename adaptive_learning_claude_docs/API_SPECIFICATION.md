@@ -14,7 +14,7 @@ Base `/api/v1`; JSON; UUID; Pydantic schemas; единый формат ошиб
 
 ## Auth
 
-Этап 2.2.1 — [согласованные контракты](AUTH_API.md) и [OpenAPI 3.1](auth.openapi.yaml). Решения Q1–Q11 утверждены. Все 21 операция контракта авторизации подключены в этапе 2. Остальные маршруты этого документа описывают дальнейшие этапы.
+Этап 2.2.1 — [согласованные контракты](AUTH_API.md) и [OpenAPI 3.1](auth.openapi.yaml). Решения Q1–Q11 утверждены. На этапе 2 подключена 21 операция авторизации. На этапе 3 реализованы операции по дисциплинам и программе. Остальные разделы содержат также запланированные маршруты.
 
 `GET /auth/csrf`, `POST /auth/set-password`, `POST /auth/register`, `/auth/verify-email`, `/auth/resend-verification`, `/auth/login`, `/auth/refresh`, `/auth/logout`, `/auth/logout-all`, `/auth/password/forgot`, `/auth/password/verify`, `/auth/password/reset`.
 Публичная регистрация создаёт только student. До подтверждения email вход запрещён. Для всех изменений обязательны Origin и CSRF. Reset code одноразовый, 10 минут, 5 попыток, resend не чаще 1 раза/мин; не раскрывать существование Email; после смены пароля отозвать все refresh sessions.
@@ -26,7 +26,7 @@ Base `/api/v1`; JSON; UUID; Pydantic schemas; единый формат ошиб
 `GET /admin/users`, `POST /admin/users` (только teacher), `POST /admin/users/{userId}/resend-invitation`, `GET /admin/users/{userId}`, `PATCH /admin/users/{userId}`, `POST /admin/users/{userId}/block`, `POST /admin/users/{userId}/unblock`, `PATCH /admin/users/{userId}/role`, `GET /admin/teachers`, `GET /admin/courses`, `GET /admin/statistics`, `GET /admin/audit-logs`, `GET /admin/audit-logs/{logId}`.
 
 ## Courses/enrollments
-[Контракт этапа 3](COURSES_API.md) уточняет права, тела запросов и ответов, передачу владения и коды.
+[Контракт этапа 3](COURSES_API.md) уточняет права, тела запросов и ответов, передачу владения и коды. Передача владельца — `POST /admin/courses/{courseId}/transfer` с teacher_id. Списки — `GET /admin/courses`, `GET /admin/teachers`.
 `POST /courses`, `GET /courses`, `GET /courses/{courseId}`, `PATCH /courses/{courseId}`, `PATCH /courses/{courseId}/status`, `GET /courses/{courseId}/students`, `GET /courses/{courseId}/statistics`, `POST /courses/{courseId}/archive`.
 Codes: `POST/GET /courses/{courseId}/invitation-codes`, `PATCH /courses/{courseId}/invitation-codes/{codeId}`, `POST /courses/{courseId}/invitation-codes/{codeId}/regenerate`.
 После выхода студент подключается по действующему коду. После отзыва преподавателем владелец курса сначала явно разрешает повторное подключение через изменение статуса студента. Разрешение не активирует запись само по себе. Восстановление расходует одно использование кода и сохраняет прогресс.

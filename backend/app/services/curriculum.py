@@ -4,10 +4,12 @@ from sqlalchemy import delete, func, select
 from app.models import Prerequisite, Topic
 from app.models.common import utc_now
 from app.repositories import courses as repo
-from app.services.courses import apply_patch, audit, bump, find
+from app.services.courses import apply_patch, audit, bump, find, require
 
 
 def get(db, user, tid, write=False):
+    if write:
+        require(user, "teacher")
     cid = db.scalar(select(Topic.course_id).where(Topic.id == tid))
     if not cid:
         raise HTTPException(404)

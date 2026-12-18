@@ -41,6 +41,16 @@ def find(db: Session, user: User, cid: UUID, *, write=False, structure=False):
     )
     if not course:
         raise HTTPException(404)
+    # A revoke may have committed while the joined SELECT waited for the course.
+    # Recheck the membership in a fresh READ COMMITTED snapshot under that lock.
+    if user.role == "student" and not db.scalar(
+        select(Enrollment.id).where(
+            Enrollment.course_id == cid,
+            Enrollment.student_id == user.id,
+            Enrollment.status == "active",
+        )
+    ):
+        raise HTTPException(404)
     if write and course.status == "archived":
         raise HTTPException(409, "Архив доступен только для чтения.")
     if structure and course.status == "active":
