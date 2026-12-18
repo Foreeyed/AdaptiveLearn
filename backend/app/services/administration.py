@@ -4,10 +4,13 @@ from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import AuditLog, User
+from app.models import AuditLog, Course, Enrollment, User
 from app.models.common import utc_now
+from app.repositories.courses import paginate
 from app.services import mail, registration
+from app.services.courses import audit as course_audit
 from app.services.passwords import invalidate, latest
+from app.services.publication import close_codes
 from app.services.sessions import revoke
 
 
@@ -66,6 +69,8 @@ def change(db: Session, actor: User, uid: UUID, *, role=None, status=None):
         )
         if not another:
             raise HTTPException(409)
+    if role or status == "blocked":
+        ensure_transfer(db, user, role is not None)
     old = {"role": user.role, "status": user.status}
     if role:
         user.role = role
@@ -76,3 +81,78 @@ def change(db: Session, actor: User, uid: UUID, *, role=None, status=None):
         invalidate(latest(db, uid), utc_now())
     audit(db, actor, user, "user.role" if role else f"user.{status}", old)
     return user
+
+
+def ensure_transfer(db, user, changing_role):
+    if user.role == "teacher" and db.scalar(
+        select(Course.id)
+        .where(Course.teacher_id == user.id, Course.status != "archived")
+        .limit(1)
+    ):
+        raise HTTPException(
+            409,
+            "Сначала передайте дисциплины другому преподавателю или архивируйте их.",
+        )
+    if (
+        changing_role
+        and user.role == "student"
+        and db.scalar(
+            select(Enrollment.id)
+            .join(Course)
+            .where(
+                Enrollment.student_id == user.id,
+                Enrollment.status == "active",
+                Course.status != "archived",
+            )
+            .limit(1)
+        )
+    ):
+        raise HTTPException(409, "Перед сменой роли завершите активные подключения.")
+
+
+def eligible_teachers(actor):
+    return select(User).where(
+        User.role == "teacher",
+        User.status == "active",
+        User.email_verified_at.is_not(None),
+        User.password_hash.is_not(None),
+        User.is_demo == actor.is_demo,
+    )
+
+
+def teachers(db, actor, params):
+    return paginate(
+        db,
+        eligible_teachers(actor).order_by(User.last_name, User.first_name, User.id),
+        params,
+    )
+
+
+def transfer(db, actor, cid, teacher_id):
+    teacher = db.scalar(
+        eligible_teachers(actor).where(User.id == teacher_id).with_for_update()
+    )
+    if not teacher:
+        raise HTTPException(404)
+    course = db.scalar(
+        select(Course)
+        .where(Course.id == cid, Course.is_demo == actor.is_demo)
+        .with_for_update()
+    )
+    if not course:
+        raise HTTPException(404)
+    if course.status == "archived":
+        raise HTTPException(409, "Архив доступен только для чтения.")
+    if course.teacher_id != teacher.id:
+        course_audit(
+            db,
+            actor,
+            course,
+            "course.transfer",
+            {"teacher_id": course.teacher_id},
+            {"teacher_id": teacher.id},
+        )
+        course.teacher_id = teacher.id
+        close_codes(db, cid)
+        db.flush()
+    return course

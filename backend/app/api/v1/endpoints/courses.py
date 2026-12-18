@@ -1,8 +1,9 @@
+from typing import Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
 
-from app.api.v1.auth_common import DB, Identity
+from app.api.v1.auth_common import DB, Admin, Identity, Payload
 from app.api.v1.course_types import (
     CourseView,
     EditCourse,
@@ -11,11 +12,12 @@ from app.api.v1.course_types import (
     NewTopic,
     Page,
     Params,
+    Record,
     TopicIds,
     TopicView,
 )
 from app.core.csrf import browser_guard
-from app.services import courses, curriculum
+from app.services import administration, courses, curriculum, publication
 
 router = APIRouter(tags=["courses"], dependencies=[Depends(browser_guard)])
 
@@ -86,3 +88,42 @@ def prerequisites(db: DB, identity: Identity, topicId: UUID):
 @router.put("/topics/{topicId}/prerequisites", response_model=TopicIds)
 def replace_prerequisites(db: DB, identity: Identity, topicId: UUID, data: TopicIds):
     return curriculum.replace(db, identity[0], topicId, data.topic_ids)
+
+
+class Status(Payload):
+    status: Literal["active", "suspended", "archived"]
+
+
+class Transfer(Payload):
+    teacher_id: UUID
+
+
+class Teacher(Record):
+    first_name: str
+    last_name: str
+    email: str
+
+
+@router.patch("/courses/{courseId}/status", response_model=CourseView)
+def change_status(db: DB, identity: Identity, courseId: UUID, data: Status):
+    return publication.transition(db, identity[0], courseId, data.status)
+
+
+@router.post("/courses/{courseId}/archive", response_model=CourseView)
+def archive_course(db: DB, identity: Identity, courseId: UUID):
+    return publication.transition(db, identity[0], courseId, "archived")
+
+
+@router.get("/admin/courses", response_model=Page[CourseView])
+def admin_courses(db: DB, actor: Admin, params: Params):
+    return courses.listing(db, actor, params)
+
+
+@router.get("/admin/teachers", response_model=Page[Teacher])
+def eligible_teachers(db: DB, actor: Admin, params: Params):
+    return administration.teachers(db, actor, params)
+
+
+@router.post("/admin/courses/{courseId}/transfer", response_model=CourseView)
+def transfer_course(db: DB, actor: Admin, courseId: UUID, data: Transfer):
+    return administration.transfer(db, actor, courseId, data.teacher_id)
