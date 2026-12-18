@@ -30,7 +30,7 @@ def counter(db: Session, operation: str, subject: str):
         .on_conflict_do_nothing()
     )
     row = db.get(OperationLimit, identity, with_for_update=True, populate_existing=True)
-    if row.failures >= 5:
+    if row.failures >= (10 if operation == "join" else 5):
         raise HTTPException(
             429,
             headers={
