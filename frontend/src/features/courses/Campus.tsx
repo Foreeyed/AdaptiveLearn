@@ -1,3 +1,4 @@
+import { Reviews } from './Work'
 import { useState } from 'react'
 import {
   BrowserRouter,
@@ -284,17 +285,20 @@ function Details({ teacher, home }: { teacher: boolean; home: string }) {
           <NavLink to={home + '/' + id + '/curriculum'}>Программа</NavLink>
           <NavLink to={home + '/' + id + '/students'}>Студенты</NavLink>
           <NavLink to={home + '/' + id + '/codes'}>Коды</NavLink>
+          <NavLink to={home + '/' + id + '/reviews'}>Работы</NavLink>
           {writable && <NavLink to={home + '/' + id + '/settings'}>Настройки</NavLink>}
         </nav>
       )}
       {tab === 'settings' && writable ? (
         <Lifecycle course={row} />
+      ) : tab === 'reviews' && teacher ? (
+        <Reviews path={path} active={row.status === 'active'} />
       ) : tab === 'students' && teacher ? (
         <Students path={path} writable={writable} />
       ) : tab === 'codes' && teacher ? (
         <Invitations path={path} active={row.status === 'active'} />
       ) : (
-        <Curriculum path={path} editable={writable && row.status !== 'active'} />
+        <Curriculum teacher={teacher} path={path} editable={writable && row.status !== 'active'} />
       )}
     </div>
   )

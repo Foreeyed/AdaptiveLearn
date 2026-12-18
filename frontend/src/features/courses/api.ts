@@ -60,7 +60,7 @@ export function failure(e: unknown): string {
   return message(e)
 }
 
-export function moved(items: Topic[], index: number, step: number) {
+export function moved(items: { id: string }[], index: number, step: number) {
   const ids = items.map((t) => t.id)
   const target = index + step
   if (target >= 0 && target < ids.length && index >= 0 && index < ids.length) {

@@ -46,6 +46,9 @@ def create_application() -> FastAPI:
                     "users/",
                     "courses",
                     "topics/",
+                    "tasks/",
+                    "materials/",
+                    "submissions/",
                     "enrollments",
                 )
             )

@@ -5,7 +5,15 @@ from collections import Counter
 from fastapi import HTTPException
 from sqlalchemy import func, select, update
 
-from app.models import Invitation, Question, QuestionOption, TestConfig, TestTopicConfig
+from app.models import (
+    Invitation,
+    Question,
+    QuestionOption,
+    Task,
+    TaskConfig,
+    TestConfig,
+    TestTopicConfig,
+)
 from app.models.common import utc_now
 from app.repositories.courses import topics
 from app.services.courses import audit, find
@@ -49,6 +57,25 @@ def problems(db, cid):
     if not any(t.is_required for t in program.values()):
         issues.append("Добавьте обязательную тему.")
     counts = available_questions(db, list(program))
+    tests = (
+        select(Task, TaskConfig)
+        .outerjoin(TaskConfig, TaskConfig.task_id == Task.id)
+        .where(
+            Task.topic_id.in_(program.keys()),
+            Task.task_type == "auto_test",
+            Task.is_active,
+            Task.archived_at.is_(None),
+        )
+    )
+    for task, config in db.execute(tests):
+        if (
+            not config
+            or config.single_choice_count > counts[task.topic_id, "single_choice"]
+            or config.multiple_choice_count > counts[task.topic_id, "multiple_choice"]
+        ):
+            issues.append(
+                f"Автотест «{task.title}» — проверьте настройки и количество вопросов."
+            )
     configs = set(
         db.scalars(
             select(TestConfig.test_type).where(

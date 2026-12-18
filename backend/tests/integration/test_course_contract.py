@@ -13,13 +13,15 @@ def test_access_required_for_every_course_route(browser):
     seen = set()
     for path, actions in routes.items():
         for method, spec in actions.items():
-            if not set(spec.get("tags", [])).intersection({"courses", "enrollments"}):
+            if not set(spec.get("tags", [])).intersection(
+                {"courses", "enrollments", "content"}
+            ):
                 continue
             seen.add((method, path))
             response = c.request(method, path.removeprefix("/api/v1/"))
             assert response.status_code == (401 if method == "get" else 403), path
             assert response.headers["cache-control"] == "no-store"
-    assert len(seen) == 30
+    assert len(seen) == 51
 
 
 def test_invalid_or_expired_codes(browser, db, teacher, make_user, authorize):

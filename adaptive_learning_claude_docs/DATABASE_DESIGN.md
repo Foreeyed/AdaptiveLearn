@@ -187,3 +187,11 @@ Backup/verify/restore выполняются административными 
 ## Реализованные группы к этапу 3
 
 После 0001_access ревизия 0002_courses создаёт три таблицы группы 2, 0003_topics — topics и topic_prerequisites группы 3. Ревизия 0004_assessment выделяет из группы 5 questions, question_options, test_configs и test_topic_configs для проверки C11. Всего 16 из 35 таблиц. При продолжении группы 3 создавать только оставшиеся сущности материалов, при продолжении группы 5 не дублировать таблицы банка.
+
+### Реализация этапа 4
+
+0005_materials создаёт content_blocks, content_block_links, content_block_progress.
+0006_practice добавляет practical_tasks, task_test_configs, task_submissions, task_submission_reviews.
+На этапе 5 в одной миграции с появлением test_attempts заменить временное ограничение
+before_attempts и расширить shape для auto_test, добавить согласованный составной FK.
+Сохранять существующие отправки и проверки. В миграции не пересоздавать таблицы с данными.

@@ -1,0 +1,57 @@
+.learning,
+.lesson {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.learning article {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.learning .lesson {
+  margin-top: 14px;
+}
+.learning > button {
+  justify-self: start;
+}
+.workspace summary {
+  cursor: pointer;
+  padding: 10px 0;
+  overflow-wrap: anywhere;
+}
+.workspace .work-answer p,
+.workspace .work-answer blockquote {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 12px 0;
+}
+.workspace .work-answer blockquote {
+  border-left: 3px solid var(--green);
+  padding-left: 12px;
+}
+.workspace .markdown {
+  line-height: 1.6;
+  min-width: 0;
+}
+.workspace .markdown :is(p, ul, ol, pre, blockquote) {
+  margin: 0 0 12px;
+}
+.workspace .markdown ul {
+  list-style: disc inside;
+}
+.workspace .markdown ol {
+  list-style: decimal inside;
+}
+.workspace .markdown pre {
+  overflow: auto;
+  background: #f3f7f6;
+  padding: 12px;
+}
+.workspace .lesson a {
+  color: var(--green);
+  text-decoration: underline;
+}

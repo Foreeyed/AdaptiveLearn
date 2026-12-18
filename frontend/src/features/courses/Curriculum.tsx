@@ -1,8 +1,10 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { authorized } from '../auth/session'
 import { collect, moved, type Topic } from './api'
 import { Pending, TitleFields, useAction } from './shared'
+
+const Learning = lazy(() => import('./Learning'))
 
 function TopicForm({ path, topic, close }: { path: string; topic?: Topic; close: () => void }) {
   const { busy, run, error } = useAction()
@@ -87,7 +89,15 @@ function Dependencies({ topic, topics, editable }: { topic: Topic; topics: Topic
   )
 }
 
-export function Curriculum({ path, editable }: { path: string; editable: boolean }) {
+export function Curriculum({
+  path,
+  editable,
+  teacher,
+}: {
+  teacher: boolean
+  path: string
+  editable: boolean
+}) {
   const list = useQuery({ queryKey: ['topics', path], queryFn: () => collect<Topic>(path + '/topics') })
   const [editing, edit] = useState('')
   const [expanded, expand] = useState('')
@@ -165,6 +175,9 @@ export function Curriculum({ path, editable }: { path: string; editable: boolean
                 <TopicForm path={path} topic={item} close={() => edit('')} />
               )}
               <Dependencies topic={item} topics={items} editable={editable} />
+              <Suspense fallback={<p role="status">Загружаем…</p>}>
+                <Learning key={item.id} id={item.id} teacher={teacher} editable={editable} />
+              </Suspense>
             </div>
           )}
         </article>
