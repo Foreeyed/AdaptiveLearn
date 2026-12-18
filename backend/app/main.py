@@ -1,4 +1,6 @@
+import asyncio
 import logging
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -7,15 +9,36 @@ from app.api.v1.router import api_router
 from app.core.config import settings
 from app.core.exceptions import register_exception_handlers
 from app.core.logging import configure_logging
+from app.services.assessment_results import sweep
 
 configure_logging()
 
 logger = logging.getLogger(__name__)
 
 
+async def expiry_loop():
+    while True:
+        await asyncio.sleep(60)
+        try:
+            await asyncio.to_thread(sweep)
+        except Exception as exc:  # noqa: BLE001 - keep the periodic worker alive
+            logger.warning("Attempt expiration failed (%s)", type(exc).__name__)
+
+
+@asynccontextmanager
+async def lifespan(app):
+    task = asyncio.create_task(expiry_loop())
+    try:
+        yield
+    finally:
+        task.cancel()
+        await asyncio.gather(task, return_exceptions=True)
+
+
 def create_application() -> FastAPI:
     docs_enabled = settings.api_docs_enabled
     application = FastAPI(
+        lifespan=lifespan,
         title=settings.app_name,
         version=settings.app_version,
         description="API системы адаптивного обучения.",
@@ -47,6 +70,8 @@ def create_application() -> FastAPI:
                     "courses",
                     "topics/",
                     "tasks/",
+                    "tests/",
+                    "questions/",
                     "materials/",
                     "submissions/",
                     "enrollments",

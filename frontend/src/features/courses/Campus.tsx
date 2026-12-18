@@ -1,3 +1,4 @@
+import { History, TestPage } from './Tests'
 import { Reviews } from './Work'
 import { useState } from 'react'
 import {
@@ -58,6 +59,7 @@ export function Campus({ user, leave }: Props) {
           </aside>
           <main className="workspace">
             <Routes>
+              {user.role === 'student' && <Route path="/student/tests/:attemptId" element={<TestPage />} />}
               <Route
                 path="/profile"
                 element={
@@ -279,6 +281,7 @@ function Details({ teacher, home }: { teacher: boolean; home: string }) {
         <h1>{row.title}</h1>
         <span className={'chip ' + row.status}>{labels[row.status]}</span>
       </header>
+      {!teacher && <History course={row.id} />}
       {row.description && <p className="intro">{row.description}</p>}
       {teacher && (
         <nav className="tabs">

@@ -150,12 +150,20 @@ class Submission(Base):
         Unique("task_id", "enrollment_id", "submission_number"),
         Index(None, "enrollment_id", "status"),
         Check("submission_number>=1", name="number"),
-        Check("test_attempt_id IS NULL", name="before_attempts"),
+        composite(
+            ["test_attempt_id", "enrollment_id", "task_id"],
+            [
+                "test_attempts.id",
+                "test_attempts.enrollment_id",
+                "test_attempts.task_id",
+            ],
+        ),
+        Check("(test_attempt_id IS NOT NULL)=(task_type='auto_test')", name="attempt"),
         Check(
             """(task_type='self_assessment' AND text_answer IS NULL AND submission_data IS NOT NULL
             AND submission_data='{"v": 1,"completed": true}'::jsonb AND status='completed') OR
             (task_type='text_answer' AND text_answer IS NOT NULL AND btrim(text_answer)<>'' AND submission_data IS NULL
-            AND status IN ('submitted','completed','revision_requested'))""",
+            AND status IN ('submitted','completed','revision_requested')) OR (task_type='auto_test' AND text_answer IS NULL AND submission_data IS NULL AND status='completed')""",
             name="shape",
         ),
         Check(

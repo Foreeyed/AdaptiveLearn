@@ -8,6 +8,7 @@ from app.models import AuditLog, Course, Enrollment, User
 from app.models.common import utc_now
 from app.repositories.courses import paginate
 from app.services import mail, registration
+from app.services.assessment_results import restrict_access
 from app.services.courses import audit as course_audit
 from app.services.passwords import invalidate, latest
 from app.services.publication import close_codes
@@ -71,6 +72,8 @@ def change(db: Session, actor: User, uid: UUID, *, role=None, status=None):
             raise HTTPException(409)
     if role or status == "blocked":
         ensure_transfer(db, user, role is not None)
+    if status == "blocked" and user.role == "student":
+        restrict_access(db, "account_blocked", student_id=uid)
     old = {"role": user.role, "status": user.status}
     if role:
         user.role = role

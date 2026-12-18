@@ -1,3 +1,4 @@
+import { Start } from './Tests'
 import { lazy, Suspense, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { authorized } from '../auth/session'
@@ -174,6 +175,7 @@ export function Curriculum({
               {editable && editing === item.id && (
                 <TopicForm path={path} topic={item} close={() => edit('')} />
               )}
+              {!teacher && <Start topic={item.id} course={path.split('/').pop()} />}
               <Dependencies topic={item} topics={items} editable={editable} />
               <Suspense fallback={<p role="status">Загружаем…</p>}>
                 <Learning key={item.id} id={item.id} teacher={teacher} editable={editable} />

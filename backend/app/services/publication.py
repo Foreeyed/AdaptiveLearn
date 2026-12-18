@@ -16,6 +16,7 @@ from app.models import (
 )
 from app.models.common import utc_now
 from app.repositories.courses import topics
+from app.services.assessment_results import restrict_access
 from app.services.courses import audit, find
 
 LABELS = {
@@ -139,6 +140,8 @@ def transition(db, user, cid, status):
                     for msg in issues
                 ],
             )
+    if status in {"archived", "suspended"}:
+        restrict_access(db, "course_" + status, course_id=cid)
     if status == "archived":
         course.archived_at = utc_now()
         close_codes(db, cid)

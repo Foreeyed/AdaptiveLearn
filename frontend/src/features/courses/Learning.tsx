@@ -1,3 +1,4 @@
+import { Start } from './Tests'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import Markdown from 'react-markdown'
@@ -308,7 +309,7 @@ function Collection({ path, task, teacher, editable }: Access & { path: string; 
                         {row.config.time_limit_minutes
                           ? row.config.time_limit_minutes + ' мин.'
                           : 'Без ограничения времени.'}{' '}
-                        Запуск пока недоступен.
+                        {!teacher && <Start task={row.id} />}
                       </p>
                     ) : (
                       !teacher && <Submit id={row.id} self={row.task_type === 'self_assessment'} />

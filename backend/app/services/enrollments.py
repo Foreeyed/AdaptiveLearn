@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from app.models import Course, Enrollment, Invitation, User
 from app.models.common import utc_now
 from app.repositories.courses import paginate
+from app.services.assessment_results import restrict_access
 from app.services.courses import audit, find, require
 from app.services.login import counter
 from app.services.sessions import RecordedRefusal, key
@@ -207,6 +208,11 @@ def roster(db, user, cid, params=None, student_id=None):
 
 def revoke(db, user, row, action):
     old = state(row)
+    restrict_access(
+        db,
+        "student_left" if action == "enrollment.leave" else "access_revoked",
+        id=row.id,
+    )
     row.status = "revoked"
     row.revoked_by = user.id
     row.revoked_at = utc_now()
