@@ -37,6 +37,7 @@ Enrollment: `POST /enrollments/join`, `GET /enrollments`, `GET /enrollments/{enr
 `POST/GET /courses/{courseId}/topics`, `GET/PATCH /topics/{topicId}`, `PATCH /courses/{courseId}/topics/reorder`, `POST /topics/{topicId}/archive`, `GET/PUT /topics/{topicId}/prerequisites`.
 
 ## Materials
+[Контракт материалов и практики этапа 4](CONTENT_API.md).
 `POST/GET /topics/{topicId}/materials`, `GET/PATCH /materials/{materialId}`, `PATCH /topics/{topicId}/materials/reorder`, `POST /materials/{materialId}/archive`, `POST /materials/{materialId}/links`, `DELETE /materials/{materialId}/links/{linkId}`, `GET/PUT /materials/{materialId}/progress`.
 
 ## Questions
