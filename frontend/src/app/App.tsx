@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { isAxiosError } from 'axios'
 import { Access } from '../features/auth/Access'
-import { Profile } from '../features/auth/Profile'
+import { Campus } from '../features/courses/Campus'
 import { clearSession, message, restore, type Account } from '../features/auth/session'
 import { apiClient } from '../shared/api/client'
 import { HomePage } from '../pages/home/HomePage'
@@ -33,6 +33,11 @@ export function App() {
   }, [])
 
   if (location.pathname === '/status') return <HomePage />
+  if (user) return <Campus user={user} leave={() => {
+    clearSession()
+    history.replaceState(null, '', '/')
+    setUser(null)
+  }} />
   return <main className="access">
     <div className="access-card">
       <aside className="identity">
@@ -56,7 +61,6 @@ export function App() {
       {failure ? <section className="access-panel"><p role="alert">{failure}</p>
         <button onClick={() => { startup = undefined; setFailure(''); start().then(setUser).catch(e => setFailure(message(e))) }}>Повторить</button></section>
         : user === undefined ? <p className="access-panel" role="status">Проверяем сессию…</p>
-        : user ? <Profile user={user} leave={() => { clearSession(); setUser(null) }} />
         : <Access link={link} onLogin={u => { history.replaceState(null, '', '/'); setUser(u) }} />}
     </div>
   </main>

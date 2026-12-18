@@ -12,7 +12,7 @@ export interface Account {
   email_verified: boolean
 }
 interface Tokens { access_token: string; user: Account }
-type Method = 'get' | 'post' | 'delete' | 'patch'
+type Method = 'get' | 'post' | 'delete' | 'patch' | 'put'
 let session: Tokens | undefined
 let pending: Promise<Account> | undefined
 let generation = 0

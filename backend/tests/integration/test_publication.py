@@ -77,7 +77,7 @@ def test_publication(browser, db, teacher, make_user, authorize):
     assert c.patch(path, json={"title": "Замена"}).status_code == 409
     assert not c.get(path + "/invitation-codes").json()["data"][0]["is_active"]
     authorize(student)
-    assert c.get("enrollments").json()["pagination"]["total"] == 1
+    assert c.get("enrollments").json()["data"][0]["course_status"] == "archived"
     assert c.get(path).status_code == 404
 
 

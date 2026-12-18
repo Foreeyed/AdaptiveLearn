@@ -74,11 +74,13 @@ def issue(db, user, cid, data, previous=None):
     return row, code
 
 
-def view(row, title):
+def view(row, course):
     return {
         "id": row.id,
         "course_id": row.course_id,
-        "course_title": title,
+        "course_title": course.title,
+        "course_status": course.status,
+        "self_left": row.revoked_by == row.student_id,
         "student_id": row.student_id,
         "status": row.status,
         "joined_at": row.joined_at,
@@ -87,12 +89,11 @@ def view(row, title):
     }
 
 
-def member(row, student, title):
-    return view(row, title) | {
+def member(row, student, course):
+    return view(row, course) | {
         "first_name": student.first_name,
         "last_name": student.last_name,
         "email": student.email,
-        "self_left": row.revoked_by == row.student_id,
     }
 
 
@@ -134,7 +135,7 @@ def join(db: Session, user: User, code: str):
         .with_for_update()
     )
     if row and row.status == "active":
-        return view(row, course.title)
+        return view(row, course)
     if invitation.uses_count >= invitation.max_uses:
         deny()
     old = None
@@ -157,13 +158,13 @@ def join(db: Session, user: User, code: str):
         old,
         state(row) | {"invitation_id": invitation.id, "course_id": cid},
     )
-    return view(row, course.title)
+    return view(row, course)
 
 
 def own(db, user, params=None, eid=None):
     require(user, "student")
     query = (
-        select(Enrollment, Course.title)
+        select(Enrollment, Course)
         .join(Course)
         .where(
             Enrollment.student_id == user.id,
@@ -195,12 +196,12 @@ def roster(db, user, cid, params=None, student_id=None):
         ).one_or_none()
         if not result:
             raise HTTPException(404)
-        return member(*result, course.title)
+        return member(*result, course)
     return paginate(
         db,
         query.order_by(User.last_name, User.first_name, User.id),
         params,
-        lambda r, u: member(r, u, course.title),
+        lambda r, u: member(r, u, course),
     )
 
 
@@ -251,4 +252,4 @@ def manage(db, user, cid, student_id, status):
         row.status == "active" or row.revoked_by == student_id or row.rejoin_allowed_at
     ):
         revoke(db, user, row, "enrollment.revoke")
-    return member(row, db.get(User, student_id), course.title)
+    return member(row, db.get(User, student_id), course)

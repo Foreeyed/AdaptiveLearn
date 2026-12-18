@@ -43,6 +43,8 @@ class Access(Record):
     student_id: UUID
     course_id: UUID
     course_title: str
+    course_status: Literal["active", "suspended", "archived"]
+    self_left: bool
     status: Literal["active", "revoked"]
     joined_at: datetime
     revoked_at: datetime | None
@@ -53,7 +55,6 @@ class Student(Access):
     first_name: str
     last_name: str
     email: str
-    self_left: bool
 
 
 class Decision(Payload):
