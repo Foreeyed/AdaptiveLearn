@@ -6,7 +6,7 @@ from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import Course, Enrollment, Invitation, User
+from app.models import Course, Enrollment, Invitation, Notification, User
 from app.models.common import utc_now
 from app.repositories.courses import paginate
 from app.services.assessment_results import restrict_access
@@ -245,6 +245,7 @@ def manage(db, user, cid, student_id, status):
     )
     if not row:
         raise HTTPException(404)
+    previous = state(row)
     if status == "rejoin_allowed":
         if row.status != "revoked" or row.revoked_by == student_id:
             raise HTTPException(
@@ -258,4 +259,15 @@ def manage(db, user, cid, student_id, status):
         row.status == "active" or row.revoked_by == student_id or row.rejoin_allowed_at
     ):
         revoke(db, user, row, "enrollment.revoke")
+    if previous != state(row):
+        db.add(
+            Notification(
+                user_id=student_id,
+                notification_type="access_changed",
+                title=course.title,
+                message="Можно снова подключиться по коду."
+                if row.rejoin_allowed_at
+                else "Преподаватель отозвал доступ к дисциплине.",
+            )
+        )
     return member(row, db.get(User, student_id), course)

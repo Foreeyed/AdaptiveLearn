@@ -63,6 +63,8 @@ Resubmit создаёт новую submission. Проверять, что review
 Возвращать отдельно `mastery_status` и вычисляемый `availability_status`.
 
 ## Analytics
+[Контракт этапа 7](ANALYTICS_API.md) определяет расчёты, права, обязательный course_id для индивидуальной аналитики и операции личной ленты.
+
 `GET /analytics/student/overview`, `GET /analytics/courses/{courseId}`, `GET /analytics/courses/{courseId}/students`, `GET /analytics/courses/{courseId}/topics`, `GET /analytics/students/{studentId}`, `GET /analytics/students/{studentId}/history`.
 
 ## Notifications

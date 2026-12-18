@@ -55,7 +55,14 @@ def test_rejoin(browser, db, authorize, teacher, make_user):
     authorize(teacher)
     result = c.patch(target + "/status", json={"status": "rejoin_allowed"}).json()
     assert result["status"] == "revoked" and result["rejoin_allowed_at"]
+    assert (
+        c.patch(target + "/status", json={"status": "rejoin_allowed"}).status_code
+        == 200
+    )
     authorize(student)
+    events = c.get("notifications").json()["data"]
+    assert [n["notification_type"] for n in events] == ["access_changed"] * 2
+    assert new["code"] not in str(events)
     assert join().json() == first
     assert join().json() == first
     assert c.get("enrollments").json()["pagination"]["total"] == 1

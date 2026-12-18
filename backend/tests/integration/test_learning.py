@@ -405,6 +405,8 @@ def test_auto_credit_does_not_change_mastery(lesson, db):
     assert c.post(path + "/submit").json()["task_completed"]
     after = plan(c, course)
     assert before["average_score"] == after["average_score"]
+    overview = c.get("analytics/student/overview").json()["data"][0]
+    assert overview["average_score"] == before["average_score"]
     assert current["latest_result_id"] == after["items"][0]["latest_result_id"]
     assert [a["title"] for a in after["items"][0]["assignments"]] == ["Задача practice"]
 

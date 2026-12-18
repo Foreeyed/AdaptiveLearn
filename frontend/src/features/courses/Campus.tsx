@@ -1,3 +1,4 @@
+import { CourseReport, Inbox, InboxLink, Overview } from './Reports'
 import Trajectory from './Trajectory'
 import { TestPage } from './Tests'
 import { Reviews } from './Work'
@@ -50,6 +51,8 @@ export function Campus({ user, leave }: Props) {
             </Link>
             <nav>
               <NavLink to={home}>Дисциплины</NavLink>
+              {user.role === 'student' && <NavLink to="/student/analytics">Аналитика</NavLink>}
+              <InboxLink />
               <NavLink to="/profile">Профиль</NavLink>
             </nav>
             <div className="who">
@@ -62,6 +65,10 @@ export function Campus({ user, leave }: Props) {
           </aside>
           <main className="workspace">
             <Routes>
+              <Route path="/notifications" element={<Inbox />} />
+              {user.role === 'student' && (
+                <Route path="/student/analytics" element={<Overview student={user.id} />} />
+              )}
               {user.role === 'student' && <Route path="/student/tests/:attemptId" element={<TestPage />} />}
               <Route
                 path="/profile"
@@ -292,11 +299,14 @@ function Details({ teacher, home }: { teacher: boolean; home: string }) {
           <NavLink to={home + '/' + id + '/students'}>Студенты</NavLink>
           <NavLink to={home + '/' + id + '/codes'}>Коды</NavLink>
           <NavLink to={home + '/' + id + '/reviews'}>Работы</NavLink>
+          <NavLink to={home + '/' + id + '/analytics'}>Аналитика</NavLink>
           {writable && <NavLink to={home + '/' + id + '/settings'}>Настройки</NavLink>}
         </nav>
       )}
       {!teacher ? (
         <Trajectory path={path} />
+      ) : tab === 'analytics' ? (
+        <CourseReport course={row.id} />
       ) : tab === 'bank' && teacher ? (
         <Suspense fallback={<p role="status">Загружаем банк…</p>}>
           <Bank path={path} editable={writable && row.status !== 'active'} />

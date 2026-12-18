@@ -6,7 +6,9 @@ from fastapi import HTTPException
 from sqlalchemy import func, select, update
 
 from app.models import (
+    Enrollment,
     Invitation,
+    Notification,
     Question,
     QuestionOption,
     Task,
@@ -148,6 +150,24 @@ def transition(db, user, cid, status):
     audit(
         db, user, course, "course.status", {"status": course.status}, {"status": status}
     )
+    if course.status != "draft":
+        message = {
+            "active": "Обучение возобновлено.",
+            "suspended": "Обучение приостановлено.",
+            "archived": "Дисциплина в архиве.",
+        }[status]
+        students = select(Enrollment.student_id).filter_by(
+            course_id=cid, status="active"
+        )
+        db.add_all(
+            Notification(
+                user_id=sid,
+                notification_type="access_changed",
+                title=course.title,
+                message=message,
+            )
+            for sid in db.scalars(students)
+        )
     course.status = status
     db.flush()
     return course

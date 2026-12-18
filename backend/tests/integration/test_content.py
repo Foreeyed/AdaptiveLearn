@@ -117,6 +117,8 @@ def test_versions(lesson, teacher, authorize, make_user, db):
     assert c.patch(task, json={"task_type": "self_assessment"}).status_code == 409
     assert c.post(task + "/archive").status_code == 200
     switch()
+    events = c.get("notifications").json()["data"]
+    assert sum(n["notification_type"] == "submission_review" for n in events) == 2
     history = c.get(url + "/me").json()["data"]
     assert [v["text_answer"] for v in history] == ["Вторая", "Первая"]
     assert history[0]["reviews"][0]["score"] == "91.25"

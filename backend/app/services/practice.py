@@ -5,7 +5,7 @@ from collections import defaultdict
 from fastapi import HTTPException
 from sqlalchemy import select
 
-from app.models import Enrollment, Review, Submission, Task, User
+from app.models import Enrollment, Notification, Review, Submission, Task, User
 from app.models.common import utc_now
 from app.repositories.courses import paginate
 from app.services.content import columns, enrollment, item
@@ -161,6 +161,16 @@ def review(db, user, sid, data):
         complete(db, member, "task", task.id)
     else:
         row.status = "revision_requested"
+    db.add(
+        Notification(
+            user_id=member.student_id,
+            notification_type="submission_review",
+            title=f"{course.title} · {task.title}",
+            message="Работа принята."
+            if row.status == "completed"
+            else "Преподаватель вернул работу на доработку.",
+        )
+    )
     audit(db, user, row, "submission.review", new={"status": row.status})
     return version(db, row)
 

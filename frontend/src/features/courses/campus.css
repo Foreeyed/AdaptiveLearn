@@ -110,3 +110,9 @@
 .trajectory .topic-label { width: 100%; }
 .trajectory .topic > p { margin: 8px 0; }
 .trajectory .topic-label:disabled { opacity: .8; }
+
+.rail nav { flex-wrap: wrap; }
+.rail .badge { display: inline-block; padding: 1px 7px; color: #123942; background: #a4ead6; border-radius: 20px; font-size: 13px; }
+.workspace .summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 16px; }
+.workspace .summary b { display: block; font-size: 24px; }
+.workspace .summary progress { display: block; accent-color: #087c71; width: 100%; height: 10px; }

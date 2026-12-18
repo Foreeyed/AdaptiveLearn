@@ -2,6 +2,7 @@ from fastapi import APIRouter
 
 from app.api.v1.endpoints import (
     admin,
+    analytics,
     attempts,
     auth,
     content,
@@ -9,6 +10,7 @@ from app.api.v1.endpoints import (
     enrollments,
     health,
     learning,
+    notifications,
     passwords,
     questions,
     users,
@@ -26,3 +28,5 @@ api_router.include_router(content.router)
 api_router.include_router(questions.router)
 api_router.include_router(attempts.router)
 api_router.include_router(learning.router)
+api_router.include_router(analytics.router)
+api_router.include_router(notifications.router)
