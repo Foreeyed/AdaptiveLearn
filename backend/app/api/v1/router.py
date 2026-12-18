@@ -8,6 +8,7 @@ from app.api.v1.endpoints import (
     enrollments,
     health,
     passwords,
+    questions,
     users,
 )
 
@@ -20,3 +21,4 @@ api_router.include_router(users.router)
 api_router.include_router(courses.router)
 api_router.include_router(enrollments.router)
 api_router.include_router(content.router)
+api_router.include_router(questions.router)

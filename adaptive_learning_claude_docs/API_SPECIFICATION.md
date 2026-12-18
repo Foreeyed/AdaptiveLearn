@@ -41,6 +41,7 @@ Enrollment: `POST /enrollments/join`, `GET /enrollments`, `GET /enrollments/{enr
 `POST/GET /topics/{topicId}/materials`, `GET/PATCH /materials/{materialId}`, `PATCH /topics/{topicId}/materials/reorder`, `POST /materials/{materialId}/archive`, `POST /materials/{materialId}/links`, `DELETE /materials/{materialId}/links/{linkId}`, `GET/PUT /materials/{materialId}/progress`.
 
 ## Questions
+[Проект контракта этапа 5](ASSESSMENT_API.md) уточняет схемы банка, CSV, настроек и попыток.
 `POST/GET /topics/{topicId}/questions`, `GET/PATCH /questions/{questionId}`, `POST /questions/{questionId}/archive`, `POST /courses/{courseId}/questions/import/preview`, `POST /courses/{courseId}/questions/import/confirm`, `GET /courses/{courseId}/questions/export`.
 CSV preview возвращает временный preview token, срок действия, строки и ошибки; confirm принимает действующий token и импортирует атомарно.
 
