@@ -40,7 +40,14 @@ def create_application() -> FastAPI:
         if request.url.path.startswith(
             tuple(
                 f"{settings.api_v1_prefix}/{part}"
-                for part in ("auth/", "admin/", "users/")
+                for part in (
+                    "auth/",
+                    "admin/",
+                    "users/",
+                    "courses",
+                    "topics/",
+                    "enrollments",
+                )
             )
         ):
             response.headers["Cache-Control"] = "no-store"

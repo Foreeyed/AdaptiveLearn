@@ -113,3 +113,33 @@ def signed_in(browser, db):
     c.headers["Authorization"] = "Bearer " + result.json()["access_token"]
     c.headers["X-CSRF-Token"] = c.cookies["csrf_token"]
     return data
+
+
+@pytest.fixture
+def make_user(db):
+    from uuid import uuid4
+
+    from app.models import User
+    from app.models.common import utc_now
+
+    def create(role):
+        user = User(
+            email=f"{uuid4()}@example.com",
+            first_name="Имя",
+            last_name="Фамилия",
+            role=role,
+            password_hash="test",
+            email_verified_at=utc_now(),
+        )
+        db.add(user)
+        db.flush()
+        return user
+
+    return create
+
+
+@pytest.fixture
+def teacher(make_user, authorize):
+    owner = make_user("teacher")
+    authorize(owner)
+    return owner
