@@ -11,7 +11,7 @@ from app.core.csrf import browser_guard
 from app.models import Assignment, Enrollment, PlanItem, PlanLog
 from app.models.common import utc_now
 from app.repositories.courses import paginate
-from app.services import courses, curriculum, learning
+from app.services import courses, curriculum, exams, learning
 from app.services.assessment_results import open_attempts
 from app.services.content import enrollment
 from app.services.sessions import RecordedRefusal
@@ -67,15 +67,23 @@ def load(db, user, cid, student_id=None):
 @router.get("/courses/{courseId}/learning-plan")
 def plan(db: DB, identity: Identity, courseId: UUID, student_id: UUID | None = None):
     current = load(db, identity[0], courseId, student_id)
+    admission, reason, done = exams.readiness(current)
+    exam = {
+        "exam_available": bool(admission),
+        "exam_reason": reason,
+        "completion": done,
+        "exam_threshold": current.course.exam_threshold if current else None,
+    }
     if not current:
         return {
+            **exam,
             "diagnostic_required": True,
             "items": [],
             "recommendations": [],
             "progress_percent": None,
             "average_score": None,
         }
-    return current.summary()
+    return current.summary() | exam
 
 
 def study(db, user, tid, action=None):

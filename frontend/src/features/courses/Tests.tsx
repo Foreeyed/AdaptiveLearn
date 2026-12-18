@@ -43,14 +43,27 @@ type Detail = Summary & {
   score_percent?: number
   correct_count?: number
   task_completed?: boolean
+  passed?: boolean
+  exam_threshold?: string
+  topics?: { topic_id: string; title: string; correct_count: number; total_questions: number }[]
 }
 const route = '/student/tests/'
 const api = '/tests/attempts'
 
-export function Start({ course, topic, task }: { course?: string; topic?: string; task?: string }) {
+export function Start({
+  course,
+  topic,
+  task,
+  final,
+}: {
+  final?: boolean
+  course?: string
+  topic?: string
+  task?: string
+}) {
   const navigate = useNavigate()
   const { busy, run, error } = useAction()
-  const kind = task ? 'auto_test' : topic ? 'intermediate' : 'diagnostic'
+  const kind = final ? 'final' : task ? 'auto_test' : topic ? 'intermediate' : 'diagnostic'
   return (
     <>
       <button
@@ -139,6 +152,7 @@ function Timer({ deadline, refresh }: { deadline: number; refresh: () => unknown
 
 export function TestPage() {
   const { attemptId } = useParams()
+  const [index, show] = useState(0)
   const path = api + '/' + attemptId
   const client = useQueryClient()
   const queryKey = ['attempt', attemptId]
@@ -187,6 +201,8 @@ export function TestPage() {
   if (!query.data || query.isError) return <Pending query={query} />
   const { row, deadline } = query.data
   const open = row.status === 'in_progress'
+  const exam = open && row.test_type === 'final'
+  const answered = row.questions.filter((q) => q.selected_option_ids.length).length
   const busy = mutation.isPending
   const error = mutation.isError && <p role="alert">{failure(mutation.error)}</p>
   function update(url: string, ids?: string[]) {
@@ -218,6 +234,26 @@ export function TestPage() {
                 Верных ответов {row.correct_count} из {row.questions.length}
               </p>
             )}
+            {row.passed !== undefined && (
+              <>
+                <strong>{row.passed ? 'Экзамен сдан. Дисциплина завершена.' : 'Экзамен не сдан.'}</strong>
+                <p>
+                  Порог сдачи — {row.exam_threshold}%.{' '}
+                  {row.passed
+                    ? 'В дисциплине доступен режим повторения.'
+                    : 'Вернитесь в дисциплину, чтобы проверить допуск к новой попытке.'}
+                </p>
+                <h2>Результаты по темам</h2>
+                {row.topics?.map((t) => (
+                  <div className="line" key={t.topic_id}>
+                    <span>{t.title}</span>
+                    <b>
+                      {t.correct_count} из {t.total_questions}
+                    </b>
+                  </div>
+                ))}
+              </>
+            )}
             {row.task_completed !== undefined && (
               <p>
                 {row.task_completed
@@ -229,7 +265,28 @@ export function TestPage() {
         )}
       </section>
       {error}
+      {exam && (
+        <section className="sheet">
+          <strong>
+            Отвечено {answered} из {row.questions.length}
+          </strong>
+          <div className="actions">
+            {row.questions.map((q, i) => (
+              <button
+                key={q.id}
+                aria-current={index === i ? 'step' : undefined}
+                className={index === i ? 'solid' : ''}
+                onClick={() => show(i)}
+              >
+                {i + 1}
+                {q.selected_option_ids.length ? ' ✓' : ''}
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
       {row.questions.map((q, i) => {
+        if (exam && i !== index) return null
         const ids = q.selected_option_ids
         const single = q.question_type === 'single_choice'
         return (
@@ -278,7 +335,33 @@ export function TestPage() {
       })}
       {open && (
         <div className="actions">
-          <button className="solid" disabled={busy} onClick={() => update('/submit')}>
+          {exam && (
+            <>
+              <button disabled={index === 0} onClick={() => show(index - 1)}>
+                Назад
+              </button>
+              <button disabled={index === row.questions.length - 1} onClick={() => show(index + 1)}>
+                Далее
+              </button>
+            </>
+          )}
+          <button
+            className="solid"
+            disabled={busy}
+            onClick={() => {
+              if (
+                !exam ||
+                window.confirm(
+                  'Отвечено ' +
+                    answered +
+                    ' из ' +
+                    row.questions.length +
+                    '. Отправить экзамен? Изменить ответы после отправки нельзя.',
+                )
+              )
+                update('/submit')
+            }}
+          >
             Отправить ответы
           </button>
           {row.test_type !== 'diagnostic' && (

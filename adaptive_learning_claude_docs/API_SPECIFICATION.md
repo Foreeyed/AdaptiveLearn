@@ -62,6 +62,8 @@ Resubmit создаёт новую submission. Проверять, что review
 `GET /courses/{courseId}/learning-plan`, `GET /learning/topics/{topicId}/status`, `POST /learning/topics/{topicId}/start`, `POST /learning/topics/{topicId}/review`, `GET /learning/recommendations`, `GET /learning/history`, `PATCH /learning/plan-items/{itemId}` (teacher only).
 Возвращать отдельно `mastery_status` и вычисляемый `availability_status`.
 
+[Экзамен и завершение](COMPLETION_API.md) дополняют ответы плана, попыток и подключений.
+
 ## Analytics
 [Контракт этапа 7](ANALYTICS_API.md) определяет расчёты, права, обязательный course_id для индивидуальной аналитики и операции личной ленты.
 

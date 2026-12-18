@@ -8,6 +8,7 @@ from sqlalchemy import func, select
 from app.models import (
     Answer,
     Attempt,
+    Completion,
     Course,
     Enrollment,
     Question,
@@ -20,7 +21,7 @@ from app.models import (
 )
 from app.models.common import utc_now
 from app.repositories.courses import paginate, topics
-from app.services import content, courses, learning, question_bank
+from app.services import content, courses, exams, learning, question_bank
 from app.services.assessment_results import finish, open_attempts, questions
 from app.services.scoring import is_overdue
 from app.services.sessions import RecordedRefusal
@@ -119,8 +120,16 @@ def start(db, user, kind, cid=None, tid=None, task_id=None):
         for a in active
     ):
         raise RecordedRefusal(409, "Сначала завершите открытую попытку.")
+    extra = {}
     if kind == "final":
-        raise RecordedRefusal(409, "Итоговый экзамен пока недоступен.")
+        current = learning.sync_plan(db, course, member)
+        admission, reason, _ = exams.readiness(current)
+        if not admission:
+            raise RecordedRefusal(409, reason)
+        extra = {
+            "admission": admission,
+            "topic_titles": {str(t.id): t.title for t in current.topics.values()},
+        }
     if kind == "diagnostic" and db.scalar(
         select(Attempt.id)
         .filter_by(**context)
@@ -168,6 +177,7 @@ def start(db, user, kind, cid=None, tid=None, task_id=None):
         task_test_config_id=cfg.id if task_id else None,
         total_questions=len(snapshots),
         config_snapshot={
+            **extra,
             "v": 1,
             "test_type": kind,
             "purpose": purpose,
@@ -253,6 +263,14 @@ def detail(db, a, result=False):
                 for p in parts
             ],
         )
+        if a.test_type == "final":
+            data["exam_threshold"] = a.config_snapshot["exam_threshold"]
+            data["passed"] = (
+                db.scalar(select(Completion.id).filter_by(final_exam_attempt_id=a.id))
+                is not None
+            )
+            for part in data["topics"]:
+                part["title"] = a.config_snapshot["topic_titles"][str(part["topic_id"])]
         if a.task_id:
             data["task_completed"] = any(q["selected_option_ids"] for q in items)
     return data

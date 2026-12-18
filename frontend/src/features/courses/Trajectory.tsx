@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { useState, lazy, Suspense } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { authorized } from '../auth/session'
@@ -36,6 +37,10 @@ type Item = {
   assignments: Assignment[]
 }
 type Plan = {
+  exam_available: boolean
+  exam_threshold: number | null
+  exam_reason: string | null
+  completion: { final_score: number; completed_at: string; final_exam_attempt_id: string } | null
   items: Item[]
   diagnostic_required: boolean
   progress_percent: number | null
@@ -245,11 +250,42 @@ export default function Trajectory({ path, student }: { path: string; student?: 
         <Curriculum teacher={false} path={path} editable={false} />
       </>
     )
+  const { completion, exam_available, exam_threshold, exam_reason } = query.data
   const title = (id: string) => items.find((i) => i.topic_id === id)?.title
   return (
     <div className="trajectory">
       <section className="sheet">
-        <h2>Индивидуальный план</h2>
+        {completion ? (
+          <>
+            <h2>Дисциплина завершена</h2>
+            <div className="line">
+              <strong>Экзамен · {completion.final_score}%</strong>
+              <span>{new Date(completion.completed_at).toLocaleDateString('ru-RU')}</span>
+            </div>
+            {!student && (
+              <Link to={'/student/tests/' + completion.final_exam_attempt_id}>Результат экзамена →</Link>
+            )}
+            <p>
+              В режиме повторения можно изучать материалы и проходить тематические тесты. Текущий прогресс
+              может измениться. Результат экзамена сохранится.
+            </p>
+          </>
+        ) : (
+          <>
+            <h2>Итоговый экзамен</h2>
+            {exam_available ? (
+              <div className="line">
+                <strong>Допуск получен · порог {exam_threshold}%</strong>
+                {!student && <Start course={course} final />}
+              </div>
+            ) : (
+              <p>{exam_reason}</p>
+            )}
+          </>
+        )}
+      </section>
+      <section className="sheet">
+        <h2>{completion ? 'Режим повторения' : 'Индивидуальный план'}</h2>
         <div className="line">
           <strong>Освоено {progress_percent ?? '—'}%</strong>
           <span>Средний результат {average_score === null ? '—' : average_score + '%'}</span>

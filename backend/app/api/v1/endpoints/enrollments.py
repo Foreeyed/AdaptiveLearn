@@ -46,6 +46,7 @@ class Access(Record):
     course_status: Literal["active", "suspended", "archived"]
     self_left: bool
     status: Literal["active", "revoked"]
+    completed_at: datetime | None
     joined_at: datetime
     revoked_at: datetime | None
     rejoin_allowed_at: datetime | None

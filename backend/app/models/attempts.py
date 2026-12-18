@@ -187,3 +187,20 @@ class TopicResult(Record, Base):
     total_questions: Mapped[int]
     correct_count: Mapped[int]
     score_percent: Mapped[Decimal] = mapped_column(Numeric(5, 2))
+
+
+class Completion(Record, Base):
+    __tablename__ = "course_completions"
+    __table_args__ = (
+        composite(
+            ["final_exam_attempt_id", "enrollment_id"],
+            ["test_attempts.id", "test_attempts.enrollment_id"],
+        ),
+        Unique("enrollment_id"),
+        Unique("final_exam_attempt_id"),
+        Check("final_score BETWEEN 0 AND 100", name="score"),
+    )
+    enrollment_id: Mapped[UUID] = mapped_column(reference("course_enrollments"))
+    final_exam_attempt_id: Mapped[UUID]
+    final_score: Mapped[Decimal] = mapped_column(Numeric(5, 2))
+    completed_at: Mapped[Timestamp]

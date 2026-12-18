@@ -1,6 +1,7 @@
 """One terminal transition under enrollment, then attempt locks."""
 
 from collections import defaultdict
+from decimal import Decimal
 
 from fastapi import HTTPException
 from sqlalchemy import func, select
@@ -9,11 +10,14 @@ from app.core.database import get_session_factory
 from app.models import (
     Answer,
     Attempt,
+    Completion,
     Course,
     Enrollment,
+    Notification,
     Snapshot,
     Submission,
     TopicResult,
+    User,
 )
 from app.models.common import utc_now
 from app.services.learning import after_attempt
@@ -93,7 +97,43 @@ def finish(db, a, now, reason=None):
             )
         )
     db.flush()
-    after_attempt(db, a)
+    if a.test_type == "final":
+        if score.meets(Decimal(a.config_snapshot["exam_threshold"])):
+            record_completion(db, a)
+    else:
+        after_attempt(db, a)
+
+
+def record_completion(db, a):
+    # Expiry preceding a restriction is handled before that restriction takes effect.
+    member = db.get(Enrollment, a.enrollment_id)
+    course = db.get(Course, a.course_id)
+    student = db.get(User, member.student_id)
+    if (
+        member.status != "active"
+        or course.status != "active"
+        or student.status != "active"
+        or student.role != "student"
+        or course.is_demo != student.is_demo
+    ):
+        return
+    db.add(
+        Completion(
+            enrollment_id=member.id,
+            final_exam_attempt_id=a.id,
+            final_score=a.score_percent,
+            completed_at=a.finished_at,
+        )
+    )
+    db.add(
+        Notification(
+            user_id=student.id,
+            notification_type="course_completed",
+            title=course.title,
+            message=f"Дисциплина завершена. Результат экзамена — {a.score_percent}%. Доступен режим повторения.",
+        )
+    )
+    db.flush()
 
 
 def open_attempts(db, eid, reason=None):

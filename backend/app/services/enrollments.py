@@ -6,7 +6,7 @@ from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import Course, Enrollment, Invitation, Notification, User
+from app.models import Completion, Course, Enrollment, Invitation, Notification, User
 from app.models.common import utc_now
 from app.repositories.courses import paginate
 from app.services.assessment_results import restrict_access
@@ -75,7 +75,11 @@ def issue(db, user, cid, data, previous=None):
     return row, code
 
 
-def view(row, course):
+def completed(db, row):
+    return db.scalar(select(Completion.completed_at).filter_by(enrollment_id=row.id))
+
+
+def view(row, course, completed_at):
     return {
         "id": row.id,
         "course_id": row.course_id,
@@ -85,13 +89,14 @@ def view(row, course):
         "student_id": row.student_id,
         "status": row.status,
         "joined_at": row.joined_at,
+        "completed_at": completed_at,
         "revoked_at": row.revoked_at,
         "rejoin_allowed_at": row.rejoin_allowed_at,
     }
 
 
-def member(row, student, course):
-    return view(row, course) | {
+def member(row, student, course, completed_at):
+    return view(row, course, completed_at) | {
         "first_name": student.first_name,
         "last_name": student.last_name,
         "email": student.email,
@@ -136,7 +141,7 @@ def join(db: Session, user: User, code: str):
         .with_for_update()
     )
     if row and row.status == "active":
-        return view(row, course)
+        return view(row, course, completed(db, row))
     if invitation.uses_count >= invitation.max_uses:
         deny()
     old = None
@@ -159,14 +164,15 @@ def join(db: Session, user: User, code: str):
         old,
         state(row) | {"invitation_id": invitation.id, "course_id": cid},
     )
-    return view(row, course)
+    return view(row, course, completed(db, row))
 
 
 def own(db, user, params=None, eid=None):
     require(user, "student")
     query = (
-        select(Enrollment, Course)
-        .join(Course)
+        select(Enrollment, Course, Completion.completed_at)
+        .join(Course, Course.id == Enrollment.course_id)
+        .outerjoin(Completion, Completion.enrollment_id == Enrollment.id)
         .where(
             Enrollment.student_id == user.id,
             Course.status != "draft",
@@ -187,8 +193,9 @@ def roster(db, user, cid, params=None, student_id=None):
     require(user, "teacher")
     course = find(db, user, cid)
     query = (
-        select(Enrollment, User)
+        select(Enrollment, User, Completion.completed_at)
         .join(User, User.id == Enrollment.student_id)
+        .outerjoin(Completion, Completion.enrollment_id == Enrollment.id)
         .where(Enrollment.course_id == cid)
     )
     if student_id:
@@ -197,12 +204,12 @@ def roster(db, user, cid, params=None, student_id=None):
         ).one_or_none()
         if not result:
             raise HTTPException(404)
-        return member(*result, course)
+        return member(result[0], result[1], course, result[2])
     return paginate(
         db,
         query.order_by(User.last_name, User.first_name, User.id),
         params,
-        lambda r, u: member(r, u, course),
+        lambda r, u, date: member(r, u, course, date),
     )
 
 
@@ -270,4 +277,4 @@ def manage(db, user, cid, student_id, status):
                 else "Преподаватель отозвал доступ к дисциплине.",
             )
         )
-    return member(row, db.get(User, student_id), course)
+    return member(row, db.get(User, student_id), course, completed(db, row))

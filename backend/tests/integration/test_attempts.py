@@ -1,4 +1,4 @@
-from datetime import timedelta
+from datetime import datetime, timedelta
 from uuid import UUID, uuid4
 
 import pytest
@@ -97,7 +97,7 @@ def test_diagnostic(exam, authorize, make_user, teacher):
     assert result == c.post(path + "/submit").json() == c.get(path + "/result").json()
     assert "is_correct" not in c.get(path).text
     assert c.put(url, json={"selected_option_ids": []}).status_code == 409
-    assert start("diagnostic").status_code == start("final").status_code == 409
+    assert start("diagnostic").status_code == 409
     assert len(c.get("tests/attempts?course_id=" + cid).json()["data"]) == 1
     authorize(make_user("student"))
     assert c.get(path + "/result").status_code == 404
@@ -396,3 +396,66 @@ def test_expiration_precedes_suspension(exam, db, teacher, authorize, monkeypatc
     )
     authorize(student)
     assert c.get(path + "/result").status_code == 404
+
+
+def test_final_slots_and_review(exam, db, teacher, authorize):
+    c, start, student, cid = exam
+    url = f"courses/{cid}/learning-plan"
+    assert not c.get(url).json()["exam_available"]
+    assert start("final").status_code == 409
+
+    def answer(kind):
+        path, q = opened(start(kind))
+        assert (
+            c.put(
+                path + "/answers/" + q["id"],
+                json={"selected_option_ids": [q["options"][0]["id"]]},
+            ).status_code
+            == 200
+        )
+        return path
+
+    c.post(answer("diagnostic") + "/submit")
+    for kind in ["auto_test", "intermediate"]:
+        other = answer(kind)
+        assert not c.get(url).json()["exam_available"]
+        assert start("final").status_code == 409
+        assert c.post(other + "/cancel").status_code == 200
+    assert c.get(url).json()["exam_available"]
+    path = answer("final")
+    for kind in ["auto_test", "intermediate", "final"]:
+        assert start(kind).status_code == 409
+    assert c.post(path + "/cancel").status_code == 200
+    path, _ = opened(start("final"))
+    assert not c.post(path + "/submit").json()["passed"]
+    assert c.get(url).json()["exam_available"]
+    path = answer("final")
+    result = c.post(path + "/submit").json()
+    assert result["passed"] and result == c.post(path + "/submit").json()
+    assert result["topics"][0]["title"] == "Матрицы"
+    assert start("final").status_code == 409
+    done = c.get(url).json()["completion"]
+    assert done["final_exam_attempt_id"] == result["id"]
+    date = datetime.fromisoformat(done["completed_at"])
+    assert (
+        datetime.fromisoformat(c.get("enrollments").json()["data"][0]["completed_at"])
+        == date
+    )
+    events = c.get("notifications").json()["data"]
+    assert sum(n["notification_type"] == "course_completed" for n in events) == 1
+    other, _ = opened(start())
+    assert c.post(other + "/submit").status_code == 200
+    review = c.get(url).json()
+    assert review["items"][0]["mastery_status"] == "requires_review"
+    assert review["completion"] == done and not review["exam_available"]
+    c.post(answer("intermediate") + "/submit")
+    assert start("final").status_code == 409
+    authorize(teacher)
+    assert c.get(url + f"?student_id={student.id}").json()["completion"] == done
+    assert (
+        datetime.fromisoformat(
+            c.get(f"courses/{cid}/students/{student.id}").json()["completed_at"]
+        )
+        == date
+    )
+    assert start("final").status_code == 403
