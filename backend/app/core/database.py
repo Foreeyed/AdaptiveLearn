@@ -14,6 +14,9 @@ from app.core.config import settings
 logger = logging.getLogger(__name__)
 
 
+POOL_SIZE = 15
+
+
 class Base(DeclarativeBase):
     metadata = MetaData(
         naming_convention={
@@ -36,6 +39,8 @@ def get_engine() -> Engine:
     return create_engine(
         settings.sqlalchemy_url,
         pool_pre_ping=True,
+        pool_size=POOL_SIZE,
+        max_overflow=0,
         connect_args={
             "connect_timeout": settings.database_connect_timeout_seconds,
         },

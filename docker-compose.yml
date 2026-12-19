@@ -24,6 +24,7 @@ services:
       context: ./backend
     restart: unless-stopped
     environment:
+      WEB_CONCURRENCY: "${WEB_CONCURRENCY:-1}"
       PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://localhost:8080}
       SMTP_HOST: ${SMTP_HOST:-}
       SMTP_PORT: ${SMTP_PORT:-587}

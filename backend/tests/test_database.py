@@ -1,4 +1,5 @@
 import logging
+from typing import Self
 
 import pytest
 from sqlalchemy.exc import SQLAlchemyError
@@ -7,7 +8,7 @@ from app.core import database
 
 
 class _FakeConnection:
-    def __enter__(self) -> "_FakeConnection":
+    def __enter__(self) -> Self:
         return self
 
     def __exit__(self, *args: object) -> None:

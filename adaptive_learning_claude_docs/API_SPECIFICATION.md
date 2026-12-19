@@ -73,7 +73,7 @@ Resubmit создаёт новую submission. Проверять, что review
 `GET /notifications`, `GET /notifications/unread-count`, `PATCH /notifications/{notificationId}/read`, `POST /notifications/read-all`, `DELETE /notifications/{notificationId}`. Polling достаточно.
 
 ## Backup
-`GET /admin/backups`, `GET /admin/backups/{backupId}`, `POST /admin/backups`, `POST /admin/backups/{backupId}/verify`, `POST /admin/backups/{backupId}/restore`.
-Restore только admin, повторное подтверждение, maintenance mode, предварительная копия, audit. Не принимать filesystem path от клиента.
+
+Согласованное решение C12 заменяет предложенные HTTP-маршруты административными командами manual, automatic, verify и restore. См. [операционную инструкцию](OPERATIONS.md). Веб-приложение не принимает архивы и пути.
 
 Каждый endpoint должен иметь request/response schema, права, ошибки, pagination/filtering и OpenAPI описание.

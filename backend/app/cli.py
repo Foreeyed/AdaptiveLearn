@@ -13,8 +13,23 @@ from app.services.admin import BootstrapError, create_first_admin, normalize_ema
 
 
 def main() -> int:
+    if sys.argv[1:] == ["seed-demo"]:
+        from app.services.demo import seed
+
+        try:
+            seed()
+        except (ValueError, SQLAlchemyError, HashingError):
+            print(
+                "Проверьте изолированную demo-БД, миграции и DEMO_PASSWORD.",
+                file=sys.stderr,
+            )
+            return 1
+        print("Демонстрационные данные готовы.")
+        return 0
     if sys.argv[1:] != ["create-admin"]:
-        print("Использование: python -m app.cli create-admin", file=sys.stderr)
+        print(
+            "Использование: python -m app.cli create-admin | seed-demo", file=sys.stderr
+        )
         return 2
     try:
         email = normalize_email(input("Email: "))

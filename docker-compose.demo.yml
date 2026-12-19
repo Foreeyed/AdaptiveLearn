@@ -1,0 +1,53 @@
+# Standalone project. Never merge with the application Compose file.
+name: adaptive-demo
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: adaptive_demo
+      POSTGRES_USER: demo
+      POSTGRES_PASSWORD: ${DEMO_DB_PASSWORD:?Use scripts/demo.sh}
+    volumes:
+      - demo_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "demo", "-d", "adaptive_demo"]
+      interval: 1s
+      timeout: 3s
+      retries: 30
+  backend:
+    build: ./backend
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_USER: demo
+      POSTGRES_DB: adaptive_demo
+      POSTGRES_PASSWORD: ${DEMO_DB_PASSWORD}
+      ALEMBIC_DATABASE_URL: postgresql+psycopg://demo:${DEMO_DB_PASSWORD}@postgres:5432/adaptive_demo
+      APP_ENV: test
+      AUTH_SECRET: ${DEMO_SECRET:?Use scripts/demo.sh}
+      WEB_CONCURRENCY: "${WEB_CONCURRENCY:-3}"
+      PUBLIC_ORIGIN: http://127.0.0.1:${DEMO_PORT:-18180}
+      CORS_ORIGINS: '["http://127.0.0.1:${DEMO_PORT:-18180}"]'
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      interval: 2s
+      retries: 30
+  frontend:
+    image: nginx:1.28-alpine
+    volumes:
+      - ./frontend/dist:/usr/share/nginx/html:ro
+      - ./frontend/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+  nginx:
+    image: nginx:1.28-alpine
+    depends_on:
+      backend:
+        condition: service_healthy
+      frontend:
+        condition: service_started
+    ports:
+      - "127.0.0.1:${DEMO_PORT:-18180}:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+volumes:
+  demo_data:

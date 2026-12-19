@@ -9,7 +9,7 @@ import json
 import logging
 import re
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 REDACTED = "***"
@@ -55,9 +55,12 @@ _UNQUOTED_KV_RE = re.compile(
     r"""(?P<value>[^\s,;&"']+)"""
 )
 
-_RESERVED_RECORD_ATTRS = frozenset(
-    vars(logging.makeLogRecord({})).keys()
-) | {"message", "asctime", "taskName", "color_message"}
+_RESERVED_RECORD_ATTRS = frozenset(vars(logging.makeLogRecord({})).keys()) | {
+    "message",
+    "asctime",
+    "taskName",
+    "color_message",
+}
 
 
 def redact_text(value: str) -> str:
@@ -66,8 +69,10 @@ def redact_text(value: str) -> str:
     text = _BEARER_RE.sub("Bearer " + REDACTED, text)
     text = _JWT_RE.sub(REDACTED, text)
     text = _QUOTED_KV_RE.sub(
-        lambda match: f"{match.group('prefix')}{match.group('quote')}"
-        f"{REDACTED}{match.group('quote')}",
+        lambda match: (
+            f"{match.group('prefix')}{match.group('quote')}"
+            f"{REDACTED}{match.group('quote')}"
+        ),
         text,
     )
     text = _UNQUOTED_KV_RE.sub(
@@ -100,7 +105,7 @@ class SensitiveDataFilter(logging.Filter):
     def filter(self, record: logging.LogRecord) -> bool:
         try:
             message = record.getMessage()
-        except Exception:
+        except Exception:  # noqa: BLE001 - malformed log arguments must still be redacted
             message = str(record.msg)
         record.msg = redact_text(message)
         record.args = ()
@@ -116,7 +121,7 @@ class JsonFormatter(logging.Formatter):
 
     def format(self, record: logging.LogRecord) -> str:
         timestamp = (
-            datetime.fromtimestamp(record.created, tz=timezone.utc)
+            datetime.fromtimestamp(record.created, tz=UTC)
             .isoformat(timespec="milliseconds")
             .replace("+00:00", "Z")
         )
@@ -133,9 +138,7 @@ class JsonFormatter(logging.Formatter):
             payload[key] = _sanitize_value(key, value)
 
         if record.exc_info:
-            payload["exception"] = redact_text(
-                self.formatException(record.exc_info)
-            )
+            payload["exception"] = redact_text(self.formatException(record.exc_info))
         elif record.exc_text:
             payload["exception"] = redact_text(record.exc_text)
 

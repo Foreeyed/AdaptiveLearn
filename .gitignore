@@ -248,3 +248,6 @@ coverage/
 
 # OS files
 .DS_Store
+.adaptive-demo/
+.adaptive-backups/
+.adaptive-media/

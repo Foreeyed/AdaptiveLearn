@@ -8,7 +8,7 @@ from app.models.assessment import (
     TestTopicConfig,
 )
 from app.models.attempts import Answer, Attempt, Completion, Snapshot, TopicResult
-from app.models.audit import AuditLog
+from app.models.audit import AuditLog, BackupLog
 from app.models.auth import (
     EmailVerificationToken,
     OperationLimit,
@@ -33,6 +33,7 @@ __all__ = [
     "Assignment",
     "Attempt",
     "AuditLog",
+    "BackupLog",
     "Completion",
     "Course",
     "CsvPreview",

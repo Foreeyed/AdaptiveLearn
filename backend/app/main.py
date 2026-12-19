@@ -7,6 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.v1.router import api_router
 from app.core.config import settings
+from app.core.database import POOL_SIZE
 from app.core.exceptions import register_exception_handlers
 from app.core.logging import configure_logging
 from app.services.assessment_results import sweep
@@ -57,9 +58,14 @@ def create_application() -> FastAPI:
             allow_headers=settings.cors_allow_headers,
         )
 
+    # Queue before sync authentication can occupy every AnyIO thread waiting
+    # for SQLAlchemy. Leave a connection for the periodic expiration worker.
+    requests = asyncio.Semaphore(POOL_SIZE - 1)
+
     @application.middleware("http")
     async def prevent_caching(request, call_next):
-        response = await call_next(request)
+        async with requests:
+            response = await call_next(request)
         if request.url.path.startswith(
             tuple(
                 f"{settings.api_v1_prefix}/{part}"
