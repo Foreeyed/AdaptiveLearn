@@ -94,17 +94,21 @@ export function Curriculum({
   path,
   editable,
   teacher,
+  initialTopic,
 }: {
+  initialTopic?: string
   teacher: boolean
   path: string
   editable: boolean
 }) {
   const list = useQuery({ queryKey: ['topics', path], queryFn: () => collect<Topic>(path + '/topics') })
   const [editing, edit] = useState('')
-  const [expanded, expand] = useState('')
+  const [expanded, expand] = useState(initialTopic ?? '')
   const { busy, run, error } = useAction()
   if (list.isError || !list.data) return <Pending query={list} />
   const items = list.data
+  if (initialTopic && !items.some((t) => t.id === initialTopic))
+    return <p role="alert">404 · Тема не найдена в программе.</p>
   function move(index: number, step: number) {
     void run(() => authorized(path + '/topics/reorder', 'patch', { topic_ids: moved(items, index, step) }))
   }

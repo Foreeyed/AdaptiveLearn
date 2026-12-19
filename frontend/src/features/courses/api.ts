@@ -12,6 +12,8 @@ export type Course = {
 }
 export type Topic = { id: string; title: string; description: string | null; is_required: boolean }
 export type Member = {
+  course_id: string
+  completed_at: string | null
   id: string
   course_title: string
   course_status: Course['status']
@@ -53,6 +55,8 @@ export function failure(e: unknown): string {
   if (error?.details?.[0]?.field === 'activation') {
     return error.details.map((d: { message: string }) => d.message).join('\n')
   }
+  if (e.response?.status === 403) return '403 · Нет доступа к этому разделу.'
+  if (e.response?.status === 404) return '404 · Страница не найдена или больше недоступна.'
   if (e.response?.status === 413) return 'Файл слишком большой. Лимит CSV — 5 МБ.'
   if (e.response?.status === 422) {
     if (error?.message && !error.details?.length) return error.message

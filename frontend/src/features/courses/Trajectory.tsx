@@ -1,5 +1,7 @@
-import { Link } from 'react-router-dom'
-import { useState, lazy, Suspense } from 'react'
+import { layers } from './navigation'
+import { Missing } from './Shell'
+import { Link, useNavigate } from 'react-router-dom'
+import { useEffect, useState, lazy, Suspense } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { authorized } from '../auth/session'
 import { collect } from './api'
@@ -33,6 +35,7 @@ type Item = {
   latest_score: number | null
   review_request: string | null
   failure_streak: number
+  prerequisite_ids: string[]
   blocked_by: string[]
   assignments: Assignment[]
 }
@@ -228,7 +231,93 @@ function Edit({ item, items }: { item: Item; items: Item[] }) {
   )
 }
 
-export default function Trajectory({ path, student }: { path: string; student?: string }) {
+function MapView({ items, open, busy }: { items: Item[]; open: (item: Item) => void; busy: boolean }) {
+  const rows = layers(items)
+  if (!rows.length) return <p>Карта недоступна. Выберите список.</p>
+  const width = Math.max(...rows.map((row) => row.length)) * 218
+  const positions = new Map(
+    rows.flatMap((row, i) =>
+      row.map(
+        (item, j) =>
+          [item.topic_id, { x: width / 2 + (j - (row.length - 1) / 2) * 218, y: i * 156 + 8 }] as const,
+      ),
+    ),
+  )
+  return (
+    <div className="map" role="region" aria-label="Карта зависимостей" tabIndex={0}>
+      <div style={{ width, height: rows.length * 156, position: 'relative', margin: 'auto' }}>
+        <svg aria-hidden="true" width={width} height={rows.length * 156}>
+          {items.flatMap((t) =>
+            t.prerequisite_ids.map((id) => {
+              const from = positions.get(id)!,
+                to = positions.get(t.topic_id)!
+              return (
+                <path
+                  key={id + t.topic_id}
+                  d={`M${from.x} ${from.y + 106} V${from.y + 125} H${to.x} V${to.y} m-5 -7 l5 7 5 -7`}
+                  stroke="#54837d"
+                  fill="none"
+                  strokeWidth="2"
+                />
+              )
+            }),
+          )}
+        </svg>
+        {rows.flat().map((t) => {
+          const p = positions.get(t.topic_id)!
+          const locked = !!t.blocked_by.length
+          const hint = locked
+            ? 'Сначала освойте ' +
+              items
+                .filter((i) => t.blocked_by.includes(i.topic_id))
+                .map((i) => i.title)
+                .join(', ')
+            : mastery[t.mastery_status]
+          return (
+            <button
+              key={t.id}
+              style={{ left: p.x - 100, top: p.y }}
+              disabled={busy}
+              className={locked ? 'locked' : t.mastery_status}
+              title={t.title + ' · ' + hint}
+              onClick={() => open(t)}
+            >
+              <b>
+                {t.position}. {t.title}
+              </b>
+              <small>
+                {locked ? 'Закрыто' : hint}
+                {!t.is_required ? ' · По выбору' : ''}
+              </small>
+            </button>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
+export default function Trajectory({
+  path,
+  student,
+  topic,
+  overview,
+}: {
+  path: string
+  student?: string
+  topic?: string
+  overview?: boolean
+}) {
+  const navigate = useNavigate()
+  const base = '/student' + path
+  const [map, setMap] = useState(true)
+  const [wide, setWide] = useState(() => matchMedia('(min-width: 700px)').matches)
+  useEffect(() => {
+    const media = matchMedia('(min-width: 700px)')
+    const change = () => setWide(media.matches)
+    media.addEventListener('change', change)
+    return () => media.removeEventListener('change', change)
+  }, [])
   const url = path + '/learning-plan' + (student ? '?student_id=' + student : '')
   const course = path.split('/').pop()!
   const query = useQuery({ queryKey: ['plan', url], gcTime: 0, queryFn: () => authorized<Plan>(url) })
@@ -237,6 +326,8 @@ export default function Trajectory({ path, student }: { path: string; student?: 
   const { busy, run, error } = useAction()
   if (query.isError || !query.data) return <Pending query={query} />
   const { items, diagnostic_required, progress_percent, average_score, recommendations } = query.data
+  if (topic && diagnostic_required)
+    return <Curriculum teacher={false} path={path} editable={false} initialTopic={topic} />
   if (diagnostic_required)
     return student ? (
       <p>Студент ещё не прошёл диагностику.</p>
@@ -252,6 +343,58 @@ export default function Trajectory({ path, student }: { path: string; student?: 
     )
   const { completion, exam_available, exam_threshold, exam_reason } = query.data
   const title = (id: string) => items.find((i) => i.topic_id === id)?.title
+  const openTopic = (item: Item) => {
+    const target = base + '/topics/' + item.topic_id
+    if (item.blocked_by.length) {
+      navigate(target)
+      return
+    }
+    void run(async () => {
+      await authorized(
+        '/learning/topics/' + item.topic_id + (item.mastery_status === 'mastered' ? '/review' : '/start'),
+        'post',
+      )
+      navigate(target)
+    })
+  }
+  if (topic) {
+    const row = items.find((i) => i.topic_id === topic)
+    if (!row) return <Missing />
+    return (
+      <section className="sheet">
+        <Link to={base + '/trajectory'}>← К траектории</Link>
+        <h2>{row.title}</h2>
+        {row.blocked_by.length ? (
+          <>
+            <p role="alert">403 · Тема закрыта. Сначала освойте предыдущие темы.</p>
+            {row.blocked_by.map((id) => (
+              <Link key={id} to={base + '/topics/' + id}>
+                {title(id)} →
+              </Link>
+            ))}
+          </>
+        ) : (
+          <>
+            <p>
+              {mastery[row.mastery_status]}
+              {row.latest_score !== null ? ' · ' + row.latest_score + '%' : ''}
+            </p>
+            {row.review_request && <p>Преподаватель просит повторить тему — {row.review_request}</p>}
+            {row.assignments.map((a) => (
+              <p key={a.id}>
+                Назначено · {a.title} — {a.reason}
+              </p>
+            ))}
+            <Suspense fallback={<p role="status">Загружаем…</p>}>
+              <Learning key={topic} id={topic} teacher={false} editable={false} />
+            </Suspense>
+            <Start course={course} topic={topic} />
+          </>
+        )}
+      </section>
+    )
+  }
+  const compact = !student && wide && map
   return (
     <div className="trajectory">
       <section className="sheet">
@@ -297,80 +440,98 @@ export default function Trajectory({ path, student }: { path: string; student?: 
             : 'Открытых рекомендаций нет.'}
         </p>
         {error}
-        {items.map((item) => {
-          const locked = item.blocked_by.length > 0
-          const open = expanded === item.id && !locked
-          return (
-            <article className="topic" key={item.id}>
+        {student && <Link to={'/teacher' + path + '/analytics/' + student}>Результаты и история →</Link>}
+        {overview ? (
+          <div className="actions">
+            <Link className="solid" to={base + '/trajectory'}>
+              Открыть траекторию
+            </Link>
+            {recommendations.length > 0 && (
               <button
-                className="topic-label"
-                disabled={locked || busy}
-                aria-expanded={open}
-                onClick={() => {
-                  if (open) {
-                    setExpanded('')
-                    return
-                  }
-                  if (student) {
-                    setExpanded(item.id)
-                    return
-                  }
-                  void run(async () => {
-                    await authorized(
-                      '/learning/topics/' +
-                        item.topic_id +
-                        (item.mastery_status === 'mastered' ? '/review' : '/start'),
-                      'post',
-                    )
-                    setExpanded(item.id)
-                  })
-                }}
+                disabled={busy}
+                onClick={() => openTopic(items.find((i) => i.topic_id === recommendations[0])!)}
               >
-                <span>{item.position}</span>
-                <b>
-                  {item.title}
-                  <small>
-                    {mastery[item.mastery_status]}
-                    {item.latest_score !== null && ' · ' + item.latest_score + '%'}
-                    {!item.is_required && ' · По выбору'}
-                  </small>
-                </b>
+                К следующей теме
               </button>
-              {locked ? (
-                <p>Сначала освойте темы — {item.blocked_by.map(title).join(', ')}</p>
-              ) : (
-                <small>
-                  Приоритет — {priorities[item.priority]}
-                  {item.failure_streak > 0 && ' · Неудачных проверок подряд — ' + item.failure_streak}
-                </small>
-              )}
-              {item.review_request && <p>Преподаватель просит повторить тему — {item.review_request}</p>}
-              {!locked &&
-                item.assignments.map((a) => (
-                  <p key={a.id}>
-                    <b>
-                      {a.assignment_type === 'material' ? 'Материал' : 'Задание'} · {a.title}
-                    </b>
-                    {a.source === 'teacher' ? ' — от преподавателя. ' + a.reason : ''}
-                  </p>
-                ))}
-              {open && (
-                <div className="expanded">
-                  {student ? (
-                    <Edit item={item} items={items} />
-                  ) : (
-                    <>
-                      <Suspense fallback={<p>Загружаем…</p>}>
-                        <Learning key={item.id} id={item.topic_id} teacher={false} editable={false} />
-                      </Suspense>
-                      <Start course={course} topic={item.topic_id} />
-                    </>
-                  )}
-                </div>
-              )}
-            </article>
-          )
-        })}
+            )}
+          </div>
+        ) : (
+          <>
+            {!student && wide && (
+              <div className="actions">
+                <button aria-pressed={map} onClick={() => setMap(true)}>
+                  Карта
+                </button>
+                <button aria-pressed={!map} onClick={() => setMap(false)}>
+                  Список
+                </button>
+              </div>
+            )}
+            {compact ? (
+              <MapView items={items} busy={busy} open={openTopic} />
+            ) : (
+              items.map((item) => {
+                const locked = item.blocked_by.length > 0
+                const open = expanded === item.id && !locked
+                return (
+                  <article className="topic" key={item.id}>
+                    <button
+                      className="topic-label"
+                      disabled={locked || busy}
+                      aria-expanded={student ? open : undefined}
+                      onClick={() => {
+                        if (open) {
+                          setExpanded('')
+                          return
+                        }
+                        if (student) {
+                          setExpanded(item.id)
+                          return
+                        }
+                        openTopic(item)
+                      }}
+                    >
+                      <span>{item.position}</span>
+                      <b>
+                        {item.title}
+                        <small>
+                          {mastery[item.mastery_status]}
+                          {item.latest_score !== null && ' · ' + item.latest_score + '%'}
+                          {!item.is_required && ' · По выбору'}
+                        </small>
+                      </b>
+                    </button>
+                    {locked ? (
+                      <p>Сначала освойте темы — {item.blocked_by.map(title).join(', ')}</p>
+                    ) : (
+                      <small>
+                        Приоритет — {priorities[item.priority]}
+                        {item.failure_streak > 0 && ' · Неудачных проверок подряд — ' + item.failure_streak}
+                      </small>
+                    )}
+                    {item.review_request && (
+                      <p>Преподаватель просит повторить тему — {item.review_request}</p>
+                    )}
+                    {!locked &&
+                      item.assignments.map((a) => (
+                        <p key={a.id}>
+                          <b>
+                            {a.assignment_type === 'material' ? 'Материал' : 'Задание'} · {a.title}
+                          </b>
+                          {a.source === 'teacher' ? ' — от преподавателя. ' + a.reason : ''}
+                        </p>
+                      ))}
+                    {open && (
+                      <div className="expanded">
+                        <Edit item={item} items={items} />
+                      </div>
+                    )}
+                  </article>
+                )
+              })
+            )}
+          </>
+        )}
         <button aria-expanded={history} onClick={() => setHistory(!history)}>
           История плана
         </button>

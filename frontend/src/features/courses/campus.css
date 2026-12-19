@@ -76,7 +76,8 @@
 .workspace .join label { flex: 1 1 240px; }
 .campus .topic-label { display: flex; align-items: center; text-align: left; gap: 12px; font-size: 16px; flex: 1; min-width: 0; color: inherit; background: none; padding: 4px 0; }
 .topic-label span { border-radius: 9px; color: var(--green); background: #e8f4f0; min-width: 38px; padding: 9px; text-align: center; }
-.topic-label::after { content: '⌄'; margin-left: auto; }
+.topic-label:not([aria-expanded])::after { content: '→'; margin-left: auto; }
+.topic-label[aria-expanded]::after { content: '⌄'; margin-left: auto; }
 .topic-label[aria-expanded=true]::after { transform: rotate(180deg); }
 .workspace .expanded { margin-top: 18px; padding: 18px; background: #f3f7f6; border-radius: 12px; }
 .workspace .issued { display: grid; gap: 6px; justify-items: start; }
@@ -116,3 +117,38 @@
 .workspace .summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 16px; }
 .workspace .summary b { display: block; font-size: 24px; }
 .workspace .summary progress { display: block; accent-color: #087c71; width: 100%; height: 10px; }
+
+.campus .skip { position: fixed; left: 12px; top: -90px; z-index: 4; background: white; padding: 14px; }
+.campus .skip:focus { top: 10px; }
+.workspace:focus { outline: none; }
+.workspace :focus-visible { outline-color: #087c71; }
+.workspace a { color: #086c5c; font-weight: 600; }
+.workspace a:hover { text-decoration: underline; }
+.workspace a.course { color: inherit; text-decoration: none; }
+.workspace a.solid { border-radius: 10px; font-size: 15px; }
+.workspace progress { width: 100%; accent-color: var(--green); }
+.workspace .topline { display: flex; align-items: center; gap: 20px; font-size: 14px; padding-bottom: 18px; margin-bottom: 24px; border-bottom: 1px solid var(--line); }
+.workspace .topline .crumb { margin-right: auto; color: #536871; font-weight: 500; }
+.topline .badge { background: #d3efe5; border-radius: 10px; padding: 2px 6px; }
+.topline button { display: none; }
+.campus dialog { margin: 0; height: 100dvh; max-height: 100dvh; padding: 0; border: 0; width: min(320px,90vw); background: #123942; }
+.campus dialog::backdrop { background: #0a233a80; }
+.campus .rail { overflow: auto; }
+.workspace button[aria-pressed=true] { background: var(--green); color: white; }
+.workspace .map { min-width: 0; overflow: auto; padding: 8px; border-radius: 12px; background: radial-gradient(#cfdeda 1px, transparent 1px) 0 0 / 16px 16px #f6f9f8; }
+.map button { position: absolute; width: 200px; height: 106px; border: 1px solid #70bfa8; background: white; text-align: left; box-shadow: 0 3px 8px #18394a0a; }
+.map b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.map small { margin-top: 6px; }
+.map .mastered { background: #def6eb; }
+.map .requires_review { background: #fff3da; color: #844905; border-color: #c8984e; }
+.map .locked { background: #edf2f4; color: #455660; border-color: #c2d0d5; }
+.workspace .tick input[type=radio] { width: 18px; padding: 0; }
+@media(max-width:960px) {
+  .campus { display: block; }
+  .campus > .rail, .topline .crumb { display: none; }
+  .campus dialog .rail { display: flex; height: 100%; padding: 22px; }
+  .campus dialog .rail nav { display: grid; }
+  .campus dialog .who { display: block; }
+  .workspace .topline { gap: 12px; flex-wrap: wrap; }
+  .topline button { display: block; margin-right: auto; }
+}

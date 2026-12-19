@@ -1,4 +1,4 @@
-import Trajectory from './Trajectory'
+import { Link } from 'react-router-dom'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { authorized } from '../auth/session'
@@ -6,7 +6,6 @@ import { collect, labels, type Course, type Invite, type Member } from './api'
 import { Pending, useAction } from './shared'
 
 export function Students({ path, writable, active }: { path: string; writable: boolean; active: boolean }) {
-  const [selected, select] = useState('')
   const url = path + '/students'
   const list = useQuery({ queryKey: ['students', path], queryFn: () => collect<Member>(url) })
   const { busy, run, error } = useAction()
@@ -36,7 +35,7 @@ export function Students({ path, writable, active }: { path: string; writable: b
               </small>
             </div>
             {active && student.status === 'active' && (
-              <button onClick={() => select(selected === student.id ? '' : student.id)}>План студента</button>
+              <Link to={'/teacher' + path + '/students/' + student.student_id}>План студента</Link>
             )}
             {writable && (
               <button
@@ -51,9 +50,6 @@ export function Students({ path, writable, active }: { path: string; writable: b
               >
                 {allow ? 'Разрешить возврат' : 'Отозвать доступ'}
               </button>
-            )}
-            {active && student.status === 'active' && selected === student.id && (
-              <Trajectory path={path} student={student.student_id} />
             )}
           </div>
         )

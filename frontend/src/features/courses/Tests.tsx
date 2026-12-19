@@ -21,6 +21,7 @@ const states = {
 type Summary = {
   id: string
   course_id: string
+  topic_id: string | null
   test_type: keyof typeof kinds
   status: keyof typeof states
   attempt_number: number
@@ -201,7 +202,7 @@ export function TestPage() {
   if (!query.data || query.isError) return <Pending query={query} />
   const { row, deadline } = query.data
   const open = row.status === 'in_progress'
-  const exam = open && row.test_type === 'final'
+  const exam = row.test_type === 'final'
   const answered = row.questions.filter((q) => q.selected_option_ids.length).length
   const busy = mutation.isPending
   const error = mutation.isError && <p role="alert">{failure(mutation.error)}</p>
@@ -210,7 +211,12 @@ export function TestPage() {
   }
   return (
     <div>
-      <Link to={'/student/courses/' + row.course_id + '/curriculum'}>← К дисциплине</Link>
+      <div className="line">
+        <Link to={'/student/courses/' + row.course_id + '/history'}>← К тестированию</Link>
+        {row.topic_id && (
+          <Link to={'/student/courses/' + row.course_id + '/topics/' + row.topic_id}>К теме →</Link>
+        )}
+      </div>
       <header className="heading">
         <h1>
           {kinds[row.test_type]} № {row.attempt_number}
@@ -221,8 +227,10 @@ export function TestPage() {
         {open ? (
           busy ? (
             'Сохраняем…'
+          ) : mutation.isSuccess ? (
+            'Ответ сохранён'
           ) : (
-            'Ответы сохраняются автоматически. Время идёт и после закрытия страницы.'
+            'Ответы сохраняются автоматически.'
           )
         ) : (
           <>
@@ -265,7 +273,10 @@ export function TestPage() {
         )}
       </section>
       {error}
-      {exam && (
+      {open && row.test_type === 'auto_test' && (
+        <p>Для зачёта нужен хотя бы один ответ. Балл и выполнение задания учитываются отдельно.</p>
+      )}
+      {open && (
         <section className="sheet">
           <strong>
             Отвечено {answered} из {row.questions.length}
@@ -286,7 +297,7 @@ export function TestPage() {
         </section>
       )}
       {row.questions.map((q, i) => {
-        if (exam && i !== index) return null
+        if (open && i !== index) return null
         const ids = q.selected_option_ids
         const single = q.question_type === 'single_choice'
         return (
@@ -335,28 +346,24 @@ export function TestPage() {
       })}
       {open && (
         <div className="actions">
-          {exam && (
-            <>
-              <button disabled={index === 0} onClick={() => show(index - 1)}>
-                Назад
-              </button>
-              <button disabled={index === row.questions.length - 1} onClick={() => show(index + 1)}>
-                Далее
-              </button>
-            </>
-          )}
+          <button disabled={index === 0} onClick={() => show(index - 1)}>
+            Назад
+          </button>
+          <button disabled={index === row.questions.length - 1} onClick={() => show(index + 1)}>
+            Далее
+          </button>
           <button
             className="solid"
             disabled={busy}
             onClick={() => {
               if (
-                !exam ||
+                (!exam && answered === row.questions.length) ||
                 window.confirm(
                   'Отвечено ' +
                     answered +
                     ' из ' +
                     row.questions.length +
-                    '. Отправить экзамен? Изменить ответы после отправки нельзя.',
+                    '. Отправить ответы? Изменить ответы после отправки нельзя.',
                 )
               )
                 update('/submit')

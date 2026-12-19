@@ -7,12 +7,12 @@ const roles = { student: 'Студент', teacher: 'Преподаватель'
 interface Device { id: string; created_at: string; user_agent: string | null; is_current: boolean }
 interface Devices { data: Device[]; pagination: { page: number; total_pages: number } }
 
-export function Profile({ user, leave }: { user: Account; leave: () => void }) {
+export function Profile({ user, leave, manage }: { manage?: boolean; user: Account; leave: () => void }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [sessions, setSessions] = useState<Devices>()
-  const [id, setId] = useState('')
+  const [id, setId] = useState(() => new URLSearchParams(location.search).get('id') ?? '')
   const [action, setAction] = useState('resend-invitation')
 
   async function run(task: () => Promise<void>) {
@@ -51,13 +51,13 @@ export function Profile({ user, leave }: { user: Account; leave: () => void }) {
     })
   }
   return <section className="access-panel profile">
-    <p>{roles[user.role]}</p>
+    {manage ? <h1>Пользователи</h1> : <><p>{roles[user.role]}</p>
     <h1>{user.first_name} {user.last_name}</h1>
-    <p>{user.email}</p>
+    <p>{user.email}</p></>}
     {error && <p role="alert">{error}</p>}
     {notice && <p role="status">{notice}</p>}
     <fieldset disabled={busy}>
-      <details onToggle={e => { if (e.currentTarget.open) void run(() => load()) }}>
+      {!manage && <><details onToggle={e => { if (e.currentTarget.open) void run(() => load()) }}>
         <summary>Активные сессии</summary>
         {sessions?.data.map(row => <div key={row.id} className="device">
           <strong>{row.is_current ? 'Текущая сессия' : 'Другое устройство'}</strong>
@@ -80,7 +80,8 @@ export function Profile({ user, leave }: { user: Account; leave: () => void }) {
           <button className="primary">Сменить пароль и выйти</button>
         </form>
       </details>
-      {user.role === 'admin' && <>
+      </>}
+      {manage && user.role === 'admin' && <>
         <details>
           <summary>Пригласить преподавателя</summary>
           <form name="invite" onSubmit={submit}>
@@ -89,10 +90,10 @@ export function Profile({ user, leave }: { user: Account; leave: () => void }) {
             <button className="primary">Пригласить</button>
           </form>
         </details>
-        <details>
+        <details open={!!id}>
           <summary>Управление доступом</summary>
           <form name="manage" onSubmit={submit}>
-            <label>ID пользователя<input required value={id} onChange={e => setId(e.target.value)} pattern="[0-9a-fA-F-]{36}" /></label>
+            <label>ID пользователя<input required value={id} onChange={e => setId(e.target.value)} pattern="[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}" /></label>
             <label>Действие<select value={action} onChange={e => setAction(e.target.value)}>
               <option value="resend-invitation">Повторить приглашение</option>
               <option value="block">Заблокировать</option><option value="unblock">Разблокировать</option>
@@ -103,7 +104,7 @@ export function Profile({ user, leave }: { user: Account; leave: () => void }) {
           </form>
         </details>
       </>}
-      <button className="primary" onClick={() => run(async () => { await publicPost('/auth/logout'); leave() })}>{busy ? 'Подождите…' : 'Выйти'}</button>
+      {!manage && <button className="primary" onClick={() => run(async () => { await publicPost('/auth/logout'); leave() })}>{busy ? 'Подождите…' : 'Выйти'}</button>}
     </fieldset>
   </section>
 }

@@ -1,6 +1,9 @@
-import { CourseReport, Inbox, InboxLink, Overview } from './Reports'
+import { Shell, Missing } from './Shell'
+import Dashboard, { Staff } from './Dashboard'
+import { studentTabs, teacherTabs, validId } from './navigation'
+import { CourseReport, Inbox, Profile as StudentReport, Overview } from './Reports'
 import Trajectory from './Trajectory'
-import { TestPage } from './Tests'
+import { History, TestPage } from './Tests'
 import { Reviews } from './Work'
 import { lazy, Suspense, useState } from 'react'
 import {
@@ -16,7 +19,7 @@ import {
 import { QueryCache, QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
 import { isAxiosError } from 'axios'
 import { Profile } from '../auth/Profile'
-import { authorized, publicPost, type Account } from '../auth/session'
+import { authorized, type Account } from '../auth/session'
 import { collect, labels, type Course, type Member } from './api'
 import { Pending, TitleFields, useAction } from './shared'
 import { Curriculum } from './Curriculum'
@@ -26,7 +29,6 @@ import './campus.css'
 const Bank = lazy(() => import('./Bank'))
 
 type Props = { user: Account; leave: () => void }
-const names = { teacher: 'Преподаватель', student: 'Студент', admin: 'Администратор' }
 
 export function Campus({ user, leave }: Props) {
   const [client] = useState(
@@ -44,75 +46,63 @@ export function Campus({ user, leave }: Props) {
   return (
     <QueryClientProvider client={client}>
       <BrowserRouter>
-        <div className="campus">
-          <aside className="rail">
-            <Link to={home} className="wordmark">
-              <span>AL</span>AdaptiveLearn
-            </Link>
-            <nav>
-              <NavLink to={home}>Дисциплины</NavLink>
-              {user.role === 'student' && <NavLink to="/student/analytics">Аналитика</NavLink>}
-              <InboxLink />
-              <NavLink to="/profile">Профиль</NavLink>
-            </nav>
-            <div className="who">
-              <b>
-                {user.first_name} {user.last_name}
-              </b>
-              <small>{names[user.role]}</small>
-            </div>
-            <Exit leave={leave} />
-          </aside>
-          <main className="workspace">
-            <Routes>
-              <Route path="/notifications" element={<Inbox />} />
-              {user.role === 'student' && (
-                <Route path="/student/analytics" element={<Overview student={user.id} />} />
-              )}
-              {user.role === 'student' && <Route path="/student/tests/:attemptId" element={<TestPage />} />}
+        <Shell user={user} leave={leave}>
+          <Routes>
+            {['/', '/login', '/register', '/verify-email', '/set-password'].map((path) => (
               <Route
-                path="/profile"
-                element={
-                  <div className="access">
-                    <Profile user={user} leave={leave} />
-                  </div>
-                }
+                key={path}
+                path={path}
+                element={<Navigate to={'/' + user.role + '/dashboard'} replace />}
               />
-              <Route path={home} element={user.role === 'admin' ? <Transfers /> : <Catalog user={user} />} />
-              {user.role !== 'admin' && (
+            ))}
+            <Route path={'/' + user.role + '/dashboard'} element={<Dashboard user={user} />} />
+            <Route
+              path="/profile"
+              element={
+                <div className="access">
+                  <Profile user={user} leave={leave} />
+                </div>
+              }
+            />
+            <Route path="/notifications" element={<Inbox />} />
+            {user.role === 'admin' ? (
+              <>
+                <Route path={home} element={<Transfers />} />
                 <Route
-                  path={home + '/:id/:tab'}
-                  element={<Details teacher={user.role === 'teacher'} home={home} />}
+                  path="/admin/users"
+                  element={
+                    <div className="access">
+                      <Profile key="manage" manage user={user} leave={leave} />
+                    </div>
+                  }
                 />
-              )}
-              <Route path="*" element={<Navigate to={home} replace />} />
-            </Routes>
-          </main>
-        </div>
+                <Route path="/admin/teachers" element={<Staff />} />
+              </>
+            ) : (
+              <>
+                <Route path={home} element={<Catalog user={user} />} />
+                {['/:id', '/:id/:tab', '/:id/:tab/:target'].map((suffix) => (
+                  <Route key={suffix} path={home + suffix} element={<Details user={user} home={home} />} />
+                ))}
+              </>
+            )}
+            {user.role === 'student' && (
+              <>
+                <Route path="/student/analytics" element={<Overview />} />
+                <Route path="/student/tests/:attemptId" element={<AttemptRoute />} />
+              </>
+            )}
+            <Route path="*" element={<Missing user={user} />} />
+          </Routes>
+        </Shell>
       </BrowserRouter>
     </QueryClientProvider>
   )
 }
 
-function Exit({ leave }: Pick<Props, 'leave'>) {
-  const { busy, error, run } = useAction()
-  return (
-    <div>
-      {error}
-      <button
-        className="exit"
-        disabled={busy}
-        onClick={() =>
-          run(async () => {
-            await publicPost('/auth/logout')
-            leave()
-          })
-        }
-      >
-        Выйти
-      </button>
-    </div>
-  )
+function AttemptRoute() {
+  const { attemptId } = useParams()
+  return attemptId && validId(attemptId) ? <TestPage key={attemptId} /> : <Missing />
 }
 
 function Settings({ course, done }: { course?: Course; done: (saved: Course) => void }) {
@@ -201,7 +191,7 @@ function Catalog({ user }: Pick<Props, 'user'>) {
             const code = new FormData(form).get('code')
             void run(async () => {
               const result = await authorized<{ course_id: string }>('/enrollments/join', 'post', { code })
-              navigate('/student/courses/' + result.course_id + '/curriculum')
+              navigate('/student/courses/' + result.course_id)
             })
           }}
         >
@@ -220,7 +210,7 @@ function Catalog({ user }: Pick<Props, 'user'>) {
       ) : (
         <div className="catalog">
           {courses.data.map((course) => (
-            <Link className="sheet course" key={course.id} to={course.id + '/curriculum'}>
+            <Link className="sheet course" key={course.id} to={course.id + (teacher ? '/curriculum' : '')}>
               <span className={'chip ' + course.status}>{labels[course.status]}</span>
               <h2>{course.title}</h2>
               <p>{course.description}</p>
@@ -277,8 +267,35 @@ function Catalog({ user }: Pick<Props, 'user'>) {
   )
 }
 
-function Details({ teacher, home }: { teacher: boolean; home: string }) {
-  const { id, tab } = useParams()
+function Details({ user, home }: { user: Account; home: string }) {
+  const teacher = user.role === 'teacher'
+  const { id = '', tab = teacher ? 'curriculum' : 'overview', target } = useParams()
+  if (!validId(id) || (target && !validId(target))) return <Missing />
+  if (target && !(teacher ? ['students', 'analytics'].includes(tab) : tab === 'topics')) return <Missing />
+  if (!Object.hasOwn(teacher ? teacherTabs : studentTabs, tab)) {
+    if (teacher && tab === 'questions') return <Navigate replace to={home + '/' + id + '/bank'} />
+    if (!teacher && tab === 'curriculum') return <Navigate replace to={home + '/' + id + '/trajectory'} />
+    if (teacher || tab !== 'topics' || !target) return <Missing />
+  }
+  return <CoursePage key={id} id={id} tab={tab} target={target} user={user} home={home} />
+}
+
+function CoursePage({
+  id,
+  tab,
+  target,
+  user,
+  home,
+}: {
+  id: string
+  tab: string
+  target?: string
+  user: Account
+  home: string
+}) {
+  const teacher = user.role === 'teacher'
+  const base = home + '/' + id
+  const navigate = useNavigate()
   const path = '/courses/' + id
   const course = useQuery({ queryKey: ['course', id], queryFn: () => authorized<Course>(path) })
   if (course.isError || !course.data) return <Pending query={course} />
@@ -292,19 +309,29 @@ function Details({ teacher, home }: { teacher: boolean; home: string }) {
         <span className={'chip ' + row.status}>{labels[row.status]}</span>
       </header>
       {row.description && <p className="intro">{row.description}</p>}
-      {teacher && (
-        <nav className="tabs">
-          <NavLink to={home + '/' + id + '/curriculum'}>Программа</NavLink>
-          <NavLink to={home + '/' + id + '/bank'}>Банк и тесты</NavLink>
-          <NavLink to={home + '/' + id + '/students'}>Студенты</NavLink>
-          <NavLink to={home + '/' + id + '/codes'}>Коды</NavLink>
-          <NavLink to={home + '/' + id + '/reviews'}>Работы</NavLink>
-          <NavLink to={home + '/' + id + '/analytics'}>Аналитика</NavLink>
-          {writable && <NavLink to={home + '/' + id + '/settings'}>Настройки</NavLink>}
-        </nav>
-      )}
+      <nav className="tabs" aria-label="Дисциплина">
+        {Object.entries(teacher ? teacherTabs : studentTabs).map(([key, title]) =>
+          key === 'settings' && !writable ? null : (
+            <NavLink key={key} end={key === 'overview'} to={base + (key === 'overview' ? '' : '/' + key)}>
+              {title}
+            </NavLink>
+          ),
+        )}
+      </nav>
       {!teacher ? (
-        <Trajectory path={path} />
+        tab === 'analytics' ? (
+          <StudentReport own course={id} student={user.id} close={() => navigate('/student/analytics')} />
+        ) : tab === 'history' ? (
+          <History course={id} />
+        ) : (
+          <Trajectory key={tab + target} path={path} topic={target} overview={tab === 'overview'} />
+        )
+      ) : tab === 'settings' && !writable ? (
+        <Missing />
+      ) : tab === 'students' && target ? (
+        <Trajectory key={target} path={path} student={target} />
+      ) : tab === 'analytics' && target ? (
+        <StudentReport course={id} student={target} close={() => navigate(base + '/analytics')} />
       ) : tab === 'analytics' ? (
         <CourseReport course={row.id} />
       ) : tab === 'bank' && teacher ? (

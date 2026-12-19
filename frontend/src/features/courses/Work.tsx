@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { authorized } from '../auth/session'
@@ -7,6 +8,7 @@ import { Pending, useAction } from './shared'
 const statuses = { submitted: 'На проверке', revision_requested: 'На доработке', completed: 'Выполнено' }
 type Version = {
   id: string
+  student_id: string
   student_name: string
   task_title: string
   status: keyof typeof statuses
@@ -179,6 +181,7 @@ export function Reviews({ path, active }: { path: string; active: boolean }) {
                 {row.student_name} · {row.task_title} · {statuses[row.status]}
               </summary>
               <Answer row={row} />
+              {active && <Link to={'/teacher' + path + '/students/' + row.student_id}>План студента →</Link>}
               {active && row.status === 'submitted' && <Decision id={row.id} />}
             </details>
           ))}

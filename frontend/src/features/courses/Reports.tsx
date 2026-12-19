@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { NavLink } from 'react-router-dom'
+import { Link, NavLink } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { authorized } from '../auth/session'
 import { Pending, useAction } from './shared'
@@ -158,7 +158,17 @@ type Attempt = {
   started_at: string
   score_percent: number | null
 }
-function Profile({ course, student, close }: { course: string; student: string; close: () => void }) {
+export function Profile({
+  course,
+  student,
+  close,
+  own,
+}: {
+  own?: boolean
+  course: string
+  student: string
+  close: () => void
+}) {
   const path = '/analytics/students/' + student
   const filter = '?course_id=' + course
   const query = useReport<Detail>(path + filter)
@@ -167,6 +177,7 @@ function Profile({ course, student, close }: { course: string; student: string; 
     <>
       <div className="heading">
         <button onClick={close}>← К сводке</button>
+        {!own && <Link to={'/teacher/courses/' + course + '/students/' + student}>План студента →</Link>}
       </div>
       {query.isError || !row ? (
         <Pending query={query} />
@@ -203,6 +214,11 @@ function Profile({ course, student, close }: { course: string; student: string; 
                     </small>
                   </div>
                   <b>{percent(a.score_percent)}</b>
+                  {own && (
+                    <Link to={'/student/tests/' + a.id}>
+                      {a.status === 'in_progress' ? 'Продолжить' : 'Открыть попытку'}
+                    </Link>
+                  )}
                 </div>
               )}
             />
@@ -220,31 +236,26 @@ const guide = (
 )
 
 type Course = Metrics & { course_id: string; title: string }
-export function Overview({ student }: { student: string }) {
-  const [course, select] = useState<Course>()
+export function Overview() {
   return (
     <>
       <header className="heading">
-        <h1>{course?.title ?? 'Моя аналитика'}</h1>
+        <h1>Моя аналитика</h1>
       </header>
       {guide}
-      {course ? (
-        <Profile student={student} course={course.course_id} close={() => select(undefined)} />
-      ) : (
-        <List<Course>
-          path="/analytics/student/overview"
-          empty="Нет активных дисциплин."
-          render={(row) => (
-            <section className="sheet" key={row.course_id}>
-              <h2>{row.title}</h2>
-              <Summary row={row} />
-              <div>
-                <button onClick={() => select(row)}>Темы и история</button>
-              </div>
-            </section>
-          )}
-        />
-      )}
+      <List<Course>
+        path="/analytics/student/overview"
+        empty="Нет активных дисциплин."
+        render={(row) => (
+          <section className="sheet" key={row.course_id}>
+            <h2>{row.title}</h2>
+            <Summary row={row} />
+            <div>
+              <Link to={'/student/courses/' + row.course_id + '/analytics'}>Темы и история →</Link>
+            </div>
+          </section>
+        )}
+      />
     </>
   )
 }
@@ -253,8 +264,7 @@ type Breakdown = Topic & { assessed: number; mastered: number; average_score: nu
 export function CourseReport({ course }: { course: string }) {
   const path = '/analytics/courses/' + course
   const query = useReport<Stats & { students: number; assessed: number }>(path)
-  const [student, select] = useState<string>()
-  if (student) return <Profile student={student} course={course} close={() => select(undefined)} />
+
   if (query.isError || !query.data) return <Pending query={query} />
   return (
     <>
@@ -294,7 +304,7 @@ export function CourseReport({ course }: { course: string }) {
             <div key={s.student_id} className="topic expanded">
               <div className="line">
                 <strong>{s.name}</strong>
-                <button onClick={() => select(s.student_id)}>Темы и история</button>
+                <Link to={'/teacher/courses/' + course + '/analytics/' + s.student_id}>Темы и история →</Link>
               </div>
               <Summary row={s} />
             </div>

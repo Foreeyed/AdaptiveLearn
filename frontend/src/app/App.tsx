@@ -38,6 +38,9 @@ export function App() {
     history.replaceState(null, '', '/')
     setUser(null)
   }} />
+  if (user === null && !/^\/(student|teacher|admin)(\/|$)/.test(location.pathname) &&
+    !['/', '/profile', '/notifications', '/login', '/register', '/verify-email', '/set-password'].includes(location.pathname))
+    return <main className="access"><section className="access-panel"><h1>{location.pathname==='/403'?'403 · Нет доступа':'404 · Страница не найдена'}</h1><a href="/">Ко входу</a></section></main>
   return <main className="access">
     <div className="access-card">
       <aside className="identity">
@@ -61,7 +64,7 @@ export function App() {
       {failure ? <section className="access-panel"><p role="alert">{failure}</p>
         <button onClick={() => { startup = undefined; setFailure(''); start().then(setUser).catch(e => setFailure(message(e))) }}>Повторить</button></section>
         : user === undefined ? <p className="access-panel" role="status">Проверяем сессию…</p>
-        : <Access link={link} onLogin={u => { history.replaceState(null, '', '/'); setUser(u) }} />}
+        : <Access link={link} onLogin={setUser} />}
     </div>
   </main>
 }

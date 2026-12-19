@@ -149,6 +149,9 @@ def test_path(lesson, db):
     result = plan(c, course)
     assert result["progress_percent"] == result["average_score"] == 50
     first, middle, end = result["items"]
+    assert first["prerequisite_ids"] == []
+    assert middle["prerequisite_ids"] == [str(a.id)]
+    assert end["prerequisite_ids"] == [middle["topic_id"]]
     assert (
         first["failure_streak"] == 0
         and first["assignments"][0]["title"] == "Теория basic"

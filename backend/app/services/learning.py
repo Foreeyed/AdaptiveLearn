@@ -389,6 +389,7 @@ class Trajectory:
             "is_required": topic.is_required,
             "availability_status": "locked" if blocked else "available",
             "blocked_by": blocked,
+            "prerequisite_ids": sorted(self.graph.get(topic.id, ())),
             "assignments": [
                 assignment_data(r)
                 | {"title": self.targets[r.assignment_type, target(r)].title}
