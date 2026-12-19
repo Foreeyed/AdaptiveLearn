@@ -95,13 +95,15 @@
 
 ## Быстрый запуск (Docker Compose)
 
-Требования: Docker Desktop / Docker Engine с Compose v2.
+На macOS или Linux запустите Docker Desktop либо Docker Engine с Compose v2. Для первого запуска нужен OpenSSL. В корне проекта выполните
 
 ```bash
-cp -n .env.example .env
-# замените POSTGRES_PASSWORD в .env на локальное значение
-docker compose up --build -d
+./start.sh
 ```
+
+Скрипт создаёт отсутствующий `.env` со случайными паролем PostgreSQL и ключом авторизации, собирает образы, запускает PostgreSQL, применяет миграции Alembic до head и проверяет готовность API через Nginx. Повторный запуск сохраняет настройки и данные. Если том уже существует, восстановите соответствующий `.env` из предыдущего каталога проекта. Скрипт предназначен для локальной разработки.
+
+Для первого администратора выполните `docker compose exec backend python -m app.cli create-admin`. Если нужны готовые пользователи и курс, используйте `./start.sh --demo` для [отдельной демонстрации](#демонстрация-без-smtp). Остановить её можно через `./scripts/demo.sh down`.
 
 Открыть:
 
